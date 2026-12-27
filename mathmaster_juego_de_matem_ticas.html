@@ -1,0 +1,1894 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MathMaster - Juego de Matemáticas</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Edu VIC WA NT Hand (Título), Cormorant Garamond (Castillo Lunar) e Inter (UI) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Edu+VIC+WA+NT+Hand:wght@400..700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .title-font {
+            font-family: 'Edu VIC WA NT Hand', cursive;
+        }
+        .collab-font {
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            font-style: italic;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            text-transform: none;
+        }
+        :root {
+            --bg-dark: #0a0a0a;
+            --card-bg: rgba(23, 23, 23, 0.9);
+            --accent-white: #f5f5f5;
+            --accent-gray: #a3a3a3;
+            --accent-border: rgba(255, 255, 255, 0.14);
+            --text-primary: #f5f5f5;
+            --text-secondary: #a3a3a3;
+            --bubble-bg: rgba(23, 23, 23, 0.95);
+            --bubble-border: rgba(115, 115, 115, 0.7);
+            --card-shadow: rgba(0, 0, 0, 0.75);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            background-image:
+                radial-gradient(circle at 15% 15%, rgba(163, 163, 163, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(115, 115, 115, 0.06) 0%, transparent 40%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background-color 0.8s ease, color 0.8s ease;
+        }
+
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--accent-border);
+            box-shadow: 0 25px 50px -12px var(--card-shadow);
+            transition: background-color 0.8s ease, border-color 0.8s ease, box-shadow 0.8s ease;
+        }
+
+        /* Adaptación de contraste para horario diurno (fondo claro) */
+        body.day-light .text-white {
+            color: #111111 !important;
+        }
+
+        body.day-light .text-neutral-100,
+        body.day-light .text-neutral-200 {
+            color: #1f1f1f !important;
+        }
+
+        body.day-light .text-neutral-300,
+        body.day-light .text-neutral-400 {
+            color: #525252 !important;
+        }
+
+        body.day-light .bg-neutral-900\/70,
+        body.day-light .bg-neutral-900\/90,
+        body.day-light .bg-neutral-900,
+        body.day-light .bg-black\/60,
+        body.day-light .bg-black\/50 {
+            background-color: rgba(240, 240, 240, 0.9) !important;
+        }
+
+        body.day-light .bg-neutral-800 {
+            background-color: rgba(225, 225, 225, 0.95) !important;
+        }
+
+        body.day-light .border-neutral-800,
+        body.day-light .border-neutral-700,
+        body.day-light .border-neutral-700\/80,
+        body.day-light .border-neutral-600 {
+            border-color: rgba(0, 0, 0, 0.16) !important;
+        }
+
+        .option-btn {
+            background: rgba(23, 23, 23, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #f5f5f5;
+            transition: all 0.18s ease;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: rgba(45, 45, 45, 0.95);
+            border-color: #f5f5f5;
+            transform: translateY(-1px);
+        }
+
+        .option-btn.correct {
+            background: rgba(34, 197, 94, 0.22) !important;
+            border-color: #22c55e !important;
+            color: #22c55e !important;
+        }
+
+        .option-btn.wrong {
+            background: rgba(239, 68, 68, 0.22) !important;
+            border-color: #ef4444 !important;
+            color: #ef4444 !important;
+        }
+
+        body.day-light .option-btn {
+            background: rgba(245, 245, 245, 0.92);
+            border-color: rgba(0, 0, 0, 0.18);
+            color: #111111;
+        }
+
+        body.day-light .option-btn:hover:not(:disabled) {
+            background: rgba(230, 230, 230, 0.98);
+            border-color: #111111;
+        }
+
+        body.day-light .category-card.selected,
+        body.day-light .helper-card.selected {
+            border-color: #111111;
+            background: rgba(0, 0, 0, 0.07);
+            box-shadow: 0 0 24px -10px rgba(0, 0, 0, 0.25);
+        }
+
+        body.day-light .diff-btn.selected,
+        body.day-light #start-btn,
+        body.day-light #next-btn,
+        body.day-light #play-again-btn,
+        body.day-light #recheck-time-btn,
+        body.day-light #timer-status-badge {
+            background: #111111 !important;
+            color: #ffffff !important;
+        }
+
+        /* Tarjetas seleccionables */
+        .category-card,
+        .helper-card {
+            border: 1px solid var(--accent-border);
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .category-card.selected,
+        .helper-card.selected {
+            border-color: #f5f5f5;
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 24px -10px rgba(255, 255, 255, 0.25);
+        }
+
+        .diff-btn {
+            border: 1px solid var(--accent-border);
+            transition: all 0.2s ease;
+        }
+
+        .diff-btn.selected {
+            background: #f5f5f5;
+            color: #0a0a0a;
+        }
+
+        /* Botones de navegación del encabezado */
+        .nav-pill {
+            border: 1px solid var(--accent-border);
+            transition: all 0.2s ease;
+        }
+        .nav-pill:hover {
+            border-color: var(--text-primary);
+        }
+        .sparks-text {
+            color: #38bdf8 !important;
+        }
+        body.day-light .sparks-text {
+            color: #0284c7 !important;
+        }
+
+        /* Notificación flotante (Toast) */
+        .toast {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            z-index: 60;
+            transform: translateY(120px);
+            opacity: 0;
+            transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
+        }
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* Ayudante a cuerpo completo (sin tarjeta ni aura) */
+        .helper-stage {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            min-height: 520px;
+            padding: 0 1rem;
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+        }
+
+        .helper-fullbody {
+            width: 100%;
+            max-width: 390px;
+            height: 460px;
+            object-fit: contain;
+            object-position: bottom center;
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            pointer-events: none;
+            user-select: none;
+            animation: subtleFloat 4.5s ease-in-out infinite;
+        }
+
+        .helper-fullbody.luneth-pose {
+            height: auto;
+            max-height: 260px;
+        }
+
+        @keyframes subtleFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+
+        /* Globo de diálogo flotante */
+        .speech-bubble {
+            position: relative;
+            width: 100%;
+            max-width: 340px;
+            border-radius: 1.25rem;
+            padding: 0.9rem 1.05rem;
+            margin-bottom: 0.75rem;
+            border: 1px solid var(--bubble-border);
+            box-shadow: 0 12px 30px -10px var(--card-shadow);
+            z-index: 2;
+            background: var(--bubble-bg) !important;
+            border-color: var(--bubble-border) !important;
+        }
+
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -9px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 9px 9px 0 9px;
+            border-style: solid;
+            border-color: var(--bubble-bg) transparent transparent transparent;
+        }
+
+        @media (max-width: 900px) {
+            .helper-stage {
+                min-height: auto;
+                margin-bottom: 1rem;
+            }
+            .helper-fullbody {
+                height: 260px;
+                max-width: 240px;
+            }
+            .helper-fullbody.luneth-pose {
+                height: auto;
+                max-height: 180px;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-neutral-500/30">
+
+    <!-- ==================== PANTALLA FUERA DE HORARIO ==================== -->
+    <div id="closed-screen" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: var(--bg-dark);">
+        <div class="glass-card rounded-3xl p-8 max-w-md w-full text-center">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-neutral-800 border border-neutral-700 flex items-center justify-center text-2xl">
+                🌙
+            </div>
+            <h2 class="text-2xl font-extrabold text-white mb-2">Hora de descansar</h2>
+            <p class="text-neutral-300 text-sm mb-4">
+                MathMaster cierra de <strong class="text-white">10:00 PM a 8:00 AM</strong> para cuidar tu sueño.
+            </p>
+            <div class="rounded-2xl bg-neutral-900/70 border border-neutral-800 p-4 mb-4 text-left">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-neutral-400">Consejo para tu descanso</span>
+                <p id="sleep-tip-display" class="text-sm text-neutral-200 leading-relaxed mt-1">
+                    Dormir bien consolida lo que estudiaste durante el día. Mañana tu mente estará más ágil.
+                </p>
+            </div>
+            <div class="rounded-xl bg-neutral-900/70 border border-neutral-800 p-3 mb-6">
+                <span class="text-xs text-neutral-400 uppercase tracking-wider">Hora actual</span>
+                <p id="current-time-display" class="text-xl font-bold text-white mt-1">--:--</p>
+            </div>
+            <button id="recheck-time-btn" class="w-full py-3 rounded-xl bg-neutral-100 text-neutral-950 font-bold hover:opacity-90 transition cursor-pointer">
+                Volver a comprobar
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== APLICACIÓN PRINCIPAL ==================== -->
+    <div id="app-container" class="max-w-6xl mx-auto px-4 py-6 md:py-10">
+
+        <header class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <button id="home-btn" class="flex items-center gap-3 cursor-pointer text-left">
+                <div class="w-10 h-10 rounded-xl bg-neutral-100 text-neutral-950 font-extrabold flex items-center justify-center text-lg">
+                    M
+                </div>
+                <div>
+                    <h1 class="title-font text-xl font-bold text-white leading-tight">MathMaster</h1>
+                    <p class="text-[11px] text-neutral-400">8:00 AM – 10:00 PM</p>
+                </div>
+            </button>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Contador de Sparks celestes -->
+                <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-neutral-900/70 border border-neutral-800" title="Sparks acumulados">
+                    <span class="sparks-text">✦</span>
+                    <span id="header-sparks" class="sparks-text">0</span>
+                    <span class="text-neutral-400 hidden sm:inline">Sparks</span>
+                </div>
+                <button id="shop-btn" class="nav-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-neutral-900/70 text-neutral-300 cursor-pointer">
+                    <span>🛍️</span><span class="hidden sm:inline">Tienda</span>
+                </button>
+                <button id="helpers-btn" class="nav-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-neutral-900/70 text-neutral-300 cursor-pointer">
+                    <span>👤</span><span class="hidden sm:inline">Ayudantes</span>
+                </button>
+                <button id="achievements-btn" class="nav-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-neutral-900/70 text-neutral-300 cursor-pointer">
+                    <span>🏆</span><span class="hidden sm:inline">Logros</span>
+                </button>
+                <button id="stats-btn" class="nav-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-neutral-900/70 text-neutral-300 cursor-pointer">
+                    <span>📊</span><span class="hidden sm:inline">Stats</span>
+                </button>
+                <button id="credits-btn" class="nav-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-neutral-900/70 text-neutral-300 cursor-pointer">
+                    <span>ℹ️</span><span class="hidden sm:inline">Créditos</span>
+                </button>
+                <span id="clock-badge" class="hidden md:inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium bg-neutral-900/70 border border-neutral-800 text-neutral-300">
+                    --:--
+                </span>
+                <button id="timer-toggle" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-neutral-900/70 border border-neutral-800 text-neutral-300 hover:border-neutral-600 transition cursor-pointer">
+                    <span class="hidden sm:inline">Temporizador</span>
+                    <span id="timer-status-badge" class="px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-950 font-bold">ON</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ==================== PANTALLA DE INICIO ==================== -->
+        <section id="start-screen">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+                <!-- Columna izquierda: Ayudante activa -->
+                <div class="lg:col-span-5 helper-stage">
+                    <div class="speech-bubble">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <div class="flex items-center gap-1.5">
+                                <span id="menu-helper-name" class="text-xs font-extrabold uppercase tracking-wider text-white">Mizuné</span>
+                                <span id="menu-helper-affinity" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-sky-400/20 sparks-text">Nv. 1</span>
+                            </div>
+                            <span id="menu-helper-skin" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-neutral-800 border border-neutral-700 text-neutral-300">
+                                Clásica
+                            </span>
+                        </div>
+                        <p id="menu-helper-dialog" class="text-xs text-neutral-300 leading-relaxed">
+                            Lista cuando quieras. Elige tu categoría y empezamos.
+                        </p>
+                    </div>
+                    <img id="menu-active-helper-img" src="imagenes/Mizuné.png" alt="Ayudante activa" class="helper-fullbody">
+                    <!-- Selector rápido de skins de la ayudante activa -->
+                    <div id="menu-skin-selector" class="relative flex items-center justify-center mt-3 z-20"></div>
+                </div>
+
+                <!-- Columna derecha: Configuración de la partida -->
+                <div class="lg:col-span-7 glass-card rounded-3xl p-6 md:p-8">
+                    <div class="mb-6">
+                        <h2 class="text-2xl md:text-3xl font-extrabold text-white tracking-tight">Configura tu partida</h2>
+                        <p class="text-sm text-neutral-400 mt-1">Elige una categoría y la dificultad para empezar.</p>
+                    </div>
+
+                    <!-- 1. Categoría -->
+                    <div class="mb-6">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-neutral-400 mb-3">1. Categoría</label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="category-card selected rounded-2xl p-4 bg-neutral-900/70" data-category="basico">
+                                <div class="text-xl mb-2">➕</div>
+                                <h3 class="font-bold text-white text-sm">Básico</h3>
+                                <p class="text-xs text-neutral-400 mt-1">Suma, resta, mult. y división</p>
+                            </div>
+                            <div class="category-card rounded-2xl p-4 bg-neutral-900/70" data-category="algebra">
+                                <div class="text-xl mb-2">𝑥</div>
+                                <h3 class="font-bold text-white text-sm">Álgebra</h3>
+                                <p class="text-xs text-neutral-400 mt-1">Ecuaciones y despejes</p>
+                            </div>
+                            <div class="category-card rounded-2xl p-4 bg-neutral-900/70" data-category="calculo">
+                                <div class="text-xl mb-2">d/dx</div>
+                                <h3 class="font-bold text-white text-sm">Cálculo Dif.</h3>
+                                <p class="text-xs text-neutral-400 mt-1">Derivadas y reglas</p>
+                            </div>
+                            <div class="category-card rounded-2xl p-4 bg-neutral-900/70" data-category="mixto">
+                                <div class="text-xl mb-2">∞</div>
+                                <h3 class="font-bold text-white text-sm">Mixto</h3>
+                                <p class="text-xs text-neutral-400 mt-1">Un reto de todo</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Dificultad -->
+                    <div class="mb-6">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-neutral-400 mb-3">2. Dificultad</label>
+                        <div class="grid grid-cols-3 gap-3">
+                            <button class="diff-btn selected rounded-xl py-2.5 px-4 text-sm font-bold cursor-pointer" data-diff="facil">Fácil</button>
+                            <button class="diff-btn rounded-xl py-2.5 px-4 text-sm font-bold bg-neutral-900/70 text-neutral-300 cursor-pointer" data-diff="medio">Medio</button>
+                            <button class="diff-btn rounded-xl py-2.5 px-4 text-sm font-bold bg-neutral-900/70 text-neutral-300 cursor-pointer" data-diff="dificil">Difícil</button>
+                        </div>
+                    </div>
+
+                    <!-- Botón Iniciar -->
+                    <button id="start-btn" class="w-full py-4 rounded-2xl bg-neutral-100 text-neutral-950 font-extrabold text-base hover:opacity-90 active:scale-[0.99] transition cursor-pointer">
+                        Comenzar Partida
+                    </button>
+
+                    <!-- Desafío Diario / Racha de días -->
+                    <div id="daily-challenge-box" class="mt-4 rounded-2xl bg-neutral-900/70 border border-neutral-800 p-4">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-white">📅 Desafío Diario</span>
+                            <span id="daily-streak-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-neutral-800 text-neutral-300">0 días seguidos</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 text-xs text-neutral-400 mb-2">
+                            <span>Acierta 10 problemas hoy</span>
+                            <span id="daily-progress-text" class="font-bold text-white">0 / 10</span>
+                        </div>
+                        <div class="w-full h-2 rounded-full bg-neutral-800 overflow-hidden">
+                            <div id="daily-progress-bar" class="h-full bg-sky-400 transition-all duration-300" style="width: 0%;"></div>
+                        </div>
+                        <p id="daily-reward-label" class="text-[11px] sparks-text font-semibold mt-1.5">Recompensa: ✦ +250 Sparks</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== PANTALLA DE JUEGO ==================== -->
+        <section id="game-screen" class="hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+                <!-- Columna izquierda: Ayudante a cuerpo completo (sin tarjeta ni aura) -->
+                <div class="lg:col-span-5 helper-stage">
+                    <div class="speech-bubble">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span id="helper-name-label" class="text-xs font-extrabold uppercase tracking-wider text-white">Mizuné</span>
+                            <button id="hint-btn" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-neutral-800 border border-neutral-700 text-neutral-200 hover:border-neutral-500 transition cursor-pointer">
+                                💡 Pedir Consejo
+                            </button>
+                        </div>
+                        <p id="helper-dialog" class="text-xs text-neutral-300 leading-relaxed">
+                            Concéntrate. Revisa bien los signos antes de elegir.
+                        </p>
+                    </div>
+                    <img id="active-helper-img" src="imagenes/Mizuné.png" alt="Ayudante" class="helper-fullbody">
+                </div>
+
+                <!-- Columna derecha: Área principal del juego -->
+                <div class="lg:col-span-7 space-y-4">
+                    <!-- HUD -->
+                    <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-4">
+                            <div>
+                                <span class="block text-[10px] uppercase tracking-wider text-neutral-400">Sparks</span>
+                                <span id="score-display" class="text-lg font-extrabold sparks-text">0</span>
+                            </div>
+                            <div>
+                                <span class="block text-[10px] uppercase tracking-wider text-neutral-400">Racha</span>
+                                <span id="streak-display" class="text-lg font-extrabold text-white">0</span>
+                            </div>
+                            <div>
+                                <span class="block text-[10px] uppercase tracking-wider text-neutral-400">Pregunta</span>
+                                <span id="question-count" class="text-lg font-extrabold text-white">1</span>
+                            </div>
+                        </div>
+                        <div id="lives-display" class="text-lg tracking-widest">❤️ ❤️ ❤️</div>
+                    </div>
+
+                    <!-- Tarjeta del problema -->
+                    <div class="glass-card rounded-3xl p-6 md:p-8">
+                        <div class="flex items-center justify-between gap-3 mb-4">
+                            <span id="problem-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-neutral-800 border border-neutral-700 text-neutral-200">
+                                Básico
+                            </span>
+                            <span id="problem-timer-text" class="text-xs font-bold text-neutral-400">30s</span>
+                        </div>
+
+                        <div id="timer-bar-container" class="w-full h-2 rounded-full bg-neutral-800 overflow-hidden mb-6">
+                            <div id="timer-bar" class="h-full bg-neutral-200 transition-all duration-100 ease-linear" style="width: 100%;"></div>
+                        </div>
+
+                        <h2 id="problem-text" class="text-3xl md:text-4xl font-extrabold text-white text-center tracking-tight my-6">
+                            ...
+                        </h2>
+
+                        <div id="options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+                        <div id="feedback-box" class="hidden mt-6 rounded-2xl bg-neutral-900/70 border border-neutral-800 p-4">
+                            <p id="feedback-title" class="font-extrabold text-white text-sm mb-1"></p>
+                            <p id="feedback-explanation" class="text-xs text-neutral-300 leading-relaxed mb-4"></p>
+                            <button id="next-btn" class="w-full py-3 rounded-xl bg-neutral-100 text-neutral-950 font-bold text-sm hover:opacity-90 transition cursor-pointer">
+                                Siguiente Problema
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== PANTALLA DE RESULTADOS ==================== -->
+        <section id="result-screen" class="hidden">
+            <div class="glass-card rounded-3xl p-8 max-w-lg mx-auto text-center">
+                <div class="text-4xl mb-3">🏁</div>
+                <h2 class="text-2xl md:text-3xl font-extrabold text-white mb-1">¡Partida terminada!</h2>
+                <p class="text-sm text-neutral-400 mb-6">Aquí está el resumen de tu desempeño.</p>
+
+                <div class="grid grid-cols-3 gap-3 mb-6">
+                    <div class="rounded-2xl bg-neutral-900/70 border border-neutral-800 p-4">
+                        <span class="block text-[10px] uppercase tracking-wider text-neutral-400">Sparks Ganados</span>
+                        <span id="final-score" class="text-2xl font-extrabold sparks-text mt-1 block">0</span>
+                    </div>
+                    <div class="rounded-2xl bg-neutral-900/70 border border-neutral-800 p-4">
+                        <span class="block text-[10px] uppercase tracking-wider text-neutral-400">Precisión</span>
+                        <span id="final-accuracy" class="text-2xl font-extrabold text-white mt-1 block">0%</span>
+                    </div>
+                    <div class="rounded-2xl bg-neutral-900/70 border border-neutral-800 p-4">
+                        <span class="block text-[10px] uppercase tracking-wider text-neutral-400">Mejor Racha</span>
+                        <span id="final-streak" class="text-2xl font-extrabold text-white mt-1 block">0</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button id="play-again-btn" class="flex-1 py-3.5 rounded-xl bg-neutral-100 text-neutral-950 font-bold hover:opacity-90 transition cursor-pointer">
+                        Jugar de nuevo
+                    </button>
+                    <button id="back-menu-btn" class="flex-1 py-3.5 rounded-xl bg-neutral-900/70 border border-neutral-700 text-white font-bold hover:border-neutral-500 transition cursor-pointer">
+                        Menú principal
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SECCIÓN DE TIENDA ==================== -->
+        <section id="shop-screen" class="hidden">
+            <div class="glass-card rounded-3xl p-6 md:p-8">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                    <div>
+                        <h2 class="text-2xl md:text-3xl font-extrabold text-white tracking-tight">Tienda de Skins</h2>
+                        <p class="text-sm text-neutral-400 mt-1">Usa tus Sparks celestes para desbloquear y equipar estilos para Mizuné, Trinity y Althéa.</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="px-4 py-2 rounded-2xl bg-neutral-900/70 border border-neutral-800 font-extrabold text-sm">
+                            <span class="sparks-text">✦ <span id="shop-sparks">0</span> Sparks</span>
+                        </div>
+                        <button id="shop-back-btn" class="px-4 py-2 rounded-xl bg-neutral-900/70 border border-neutral-700 text-white text-sm font-bold hover:border-neutral-500 transition cursor-pointer">
+                            Volver
+                        </button>
+                    </div>
+                </div>
+                <div id="shop-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+        </section>
+
+        <!-- ==================== SECCIÓN DE LOGROS ==================== -->
+        <section id="achievements-screen" class="hidden">
+            <div class="glass-card rounded-3xl p-6 md:p-8">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                    <div>
+                        <h2 class="text-2xl md:text-3xl font-extrabold text-white tracking-tight">Logros</h2>
+                        <p class="text-sm text-neutral-400 mt-1">Completa retos para ganar Sparks celestes adicionales y desbloquear ayudantes especiales.</p>
+                    </div>
+                    <button id="achievements-back-btn" class="px-4 py-2 rounded-xl bg-neutral-900/70 border border-neutral-700 text-white text-sm font-bold hover:border-neutral-500 transition cursor-pointer">
+                        Volver
+                    </button>
+                </div>
+                <div id="achievements-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+        </section>
+
+        <!-- ==================== SECCIÓN DE ESTADÍSTICAS ==================== -->
+        <section id="stats-screen" class="hidden">
+            <div class="glass-card rounded-3xl p-6 md:p-8 max-w-3xl mx-auto">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                    <div>
+                        <h2 class="text-2xl md:text-3xl font-extrabold text-white tracking-tight">Estadísticas</h2>
+                        <p class="text-sm text-neutral-400 mt-1">Revisa tu precisión por categoría y la afinidad con tus ayudantes.</p>
+                    </div>
+                    <button id="stats-back-btn" class="px-4 py-2 rounded-xl bg-neutral-900/70 border border-neutral-700 text-white text-sm font-bold hover:border-neutral-500 transition cursor-pointer">
+                        Volver
+                    </button>
+                </div>
+
+                <!-- Resumen general -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+                    <div class="rounded-2xl bg-neutral-900/70 border border-neutral-800 p-4 text-center">
+                        <span class="block text-[10px] uppercase tracking-wider text-neutral-400">Aciertos</span>
+                        <span id="stat-total-correct" class="text-2xl font-extrabold text-white mt-1 block">0</span>
+                    </div>
+                    <div class="rounded-2xl bg-neutral-900/70 border border-neutral-800 p-4 text-center">
+                        <span class="block text-[10px] uppercase tracking-wider text-neutral-400">Respondidas</span>
+                        <span id="stat-total-answered" class="text-2xl font-extrabold text-white mt-1 block">0</span>
+                    </div>
+                    <div class="rounded-2xl bg-neutral-900/70 border border-neutral-800 p-4 text-center">
+                        <span class="block text-[10px] uppercase tracking-wider text-neutral-400">Mejor Racha</span>
+                        <span id="stat-best-streak" class="text-2xl font-extrabold text-white mt-1 block">0</span>
+                    </div>
+                    <div class="rounded-2xl bg-neutral-900/70 border border-neutral-800 p-4 text-center">
+                        <span class="block text-[10px] uppercase tracking-wider text-neutral-400">Racha Días</span>
+                        <span id="stat-daily-streak" class="text-2xl font-extrabold sparks-text mt-1 block">0</span>
+                    </div>
+                </div>
+
+                <!-- Precisión por categoría -->
+                <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-400 mb-3">Precisión por categoría</h3>
+                <div id="stats-categories-list" class="space-y-3 mb-6"></div>
+
+                <!-- Afinidad de ayudantes -->
+                <h3 class="text-xs font-bold uppercase tracking-wider text-neutral-400 mb-3">Afinidad con ayudantes</h3>
+                <div id="stats-affinity-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
+        </section>
+
+        <!-- ==================== SECCIÓN DE AYUDANTES ==================== -->
+        <section id="helpers-screen" class="hidden">
+            <div class="glass-card rounded-3xl p-6 md:p-8">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                    <div>
+                        <h2 class="text-2xl md:text-3xl font-extrabold text-white tracking-tight">Ayudantes</h2>
+                        <p class="text-sm text-neutral-400 mt-1">Selecciona quién te acompañará y te dará consejos durante la partida.</p>
+                    </div>
+                    <button id="helpers-back-btn" class="px-4 py-2 rounded-xl bg-neutral-900/70 border border-neutral-700 text-white text-sm font-bold hover:border-neutral-500 transition cursor-pointer">
+                        Volver
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Mizuné -->
+                    <div class="helper-card selected rounded-2xl p-5 bg-neutral-900/70 flex flex-col items-center gap-4" data-helper="mizune">
+                        <img id="preview-mizune" src="imagenes/Mizuné.png" alt="Mizuné" class="w-full h-72 object-contain object-bottom rounded-xl bg-neutral-800/50 p-2 flex-shrink-0">
+                        <div class="text-center">
+                            <h3 class="font-bold text-white text-lg">Mizuné</h3>
+                            <p class="text-xs text-neutral-400 mt-1">Analítica y directa. Te da consejos claros paso a paso para resolver sin errores.</p>
+                            <span id="badge-mizune" class="inline-block mt-3 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-neutral-100 text-neutral-950">
+                                Seleccionada
+                            </span>
+                        </div>
+                    </div>
+                    <!-- Trinity -->
+                    <div class="helper-card rounded-2xl p-5 bg-neutral-900/70 flex flex-col items-center gap-4" data-helper="trinity">
+                        <img id="preview-trinity" src="imagenes/trinity.png" alt="Trinity" class="w-full h-72 object-contain object-bottom rounded-xl bg-neutral-800/50 p-2 flex-shrink-0">
+                        <div class="text-center">
+                            <h3 class="font-bold text-white text-lg">Trinity</h3>
+                            <p class="text-xs text-neutral-400 mt-1">Ingeniosa y tranquila. Te guía con trucos rápidos para ecuaciones y derivadas.</p>
+                            <span id="badge-trinity" class="inline-block mt-3 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-neutral-800 text-neutral-400">
+                                Seleccionar
+                            </span>
+                        </div>
+                    </div>
+                    <!-- Althéa -->
+                    <div class="helper-card rounded-2xl p-5 bg-neutral-900/70 flex flex-col items-center gap-4" data-helper="althea">
+                        <img id="preview-althea" src="imagenes/Althéa.png" alt="Althéa" class="w-full h-72 object-contain object-bottom rounded-xl bg-neutral-800/50 p-2 flex-shrink-0">
+                        <div class="text-center">
+                            <h3 class="font-bold text-white text-lg">Althéa</h3>
+                            <p class="text-xs text-neutral-400 mt-1">Paciente y observadora. Te anima con calma para que no pierdas ningún detalle.</p>
+                            <span id="badge-althea" class="inline-block mt-3 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-neutral-800 text-neutral-400">
+                                Seleccionar
+                            </span>
+                        </div>
+                    </div>
+                    <!-- Luneth (Colaboración Castillo Lunar - Oculta hasta desbloquear) -->
+                    <div id="helper-card-luneth" class="helper-card hidden rounded-2xl p-5 bg-neutral-900/70 flex flex-col items-center gap-4" data-helper="luneth">
+                        <img id="preview-luneth" src="imagenes/Luneth.png" alt="Luneth" class="w-full h-72 object-contain object-bottom rounded-xl bg-neutral-800/50 p-2 flex-shrink-0">
+                        <div class="text-center">
+                            <span class="collab-font inline-block mb-1 text-sm px-2.5 py-0.5 rounded-full bg-sky-400/20 sparks-text">Castillo Lunar</span>
+                            <h3 class="font-bold text-white text-lg">Luneth</h3>
+                            <p class="text-xs text-neutral-400 mt-1">Guardiana serena del Castillo Lunar. Te guía con precisión en los retos más exigentes.</p>
+                            <span id="badge-luneth" class="inline-block mt-3 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-neutral-800 text-neutral-400">
+                                Seleccionar
+                            </span>
+                        </div>
+                    </div>
+                    <!-- Elizabeth (Colaboración Castillo Lunar - Oculta hasta desbloquear) -->
+                    <div id="helper-card-elizabeth" class="helper-card hidden rounded-2xl p-5 bg-neutral-900/70 flex flex-col items-center gap-4" data-helper="elizabeth">
+                        <img id="preview-elizabeth" src="imagenes/Elizabeth.png" alt="Elizabeth" class="w-full h-72 object-contain object-bottom rounded-xl bg-neutral-800/50 p-2 flex-shrink-0">
+                        <div class="text-center">
+                            <span class="collab-font inline-block mb-1 text-sm px-2.5 py-0.5 rounded-full bg-sky-400/20 sparks-text">Castillo Lunar</span>
+                            <h3 class="font-bold text-white text-lg">Elizabeth</h3>
+                            <p class="text-xs text-neutral-400 mt-1">Soberana ingeniosa del Castillo Lunar. Te anima a superar cualquier desafío.</p>
+                            <span id="badge-elizabeth" class="inline-block mt-3 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-neutral-800 text-neutral-400">
+                                Seleccionar
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SECCIÓN DE CRÉDITOS ==================== -->
+        <section id="credits-screen" class="hidden">
+            <div class="glass-card rounded-3xl p-6 md:p-8 max-w-3xl mx-auto">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <h2 class="text-2xl md:text-3xl font-extrabold text-white tracking-tight">Créditos</h2>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-neutral-800 text-neutral-300 border border-neutral-700">v1.0</span>
+                        </div>
+                        <p class="text-sm text-neutral-400 mt-1">Gracias por jugar y practicar con MathMaster.</p>
+                    </div>
+                    <button id="credits-back-btn" class="px-4 py-2 rounded-xl bg-neutral-900/70 border border-neutral-700 text-white text-sm font-bold hover:border-neutral-500 transition cursor-pointer">
+                        Volver
+                    </button>
+                </div>
+
+                <!-- Equipo y Roles -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                    <div class="rounded-2xl bg-neutral-900/70 border border-neutral-800 p-4">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1">Idea y Dirección</span>
+                        <p class="font-bold text-white text-sm">Jose Alexis Mata Niño</p>
+                        <p class="text-xs sparks-text font-semibold mt-0.5">Alias: Garrett</p>
+                    </div>
+                    <div class="rounded-2xl bg-neutral-900/70 border border-neutral-800 p-4">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1">Desarrollo y Programación</span>
+                        <p class="font-bold text-white text-sm">Jose Alexis Mata Niño</p>
+                        <p class="text-xs text-neutral-400 mt-0.5">HTML · CSS · JavaScript</p>
+                    </div>
+                    <div class="rounded-2xl bg-neutral-900/70 border border-neutral-800 p-4">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1">Diseño de Personajes</span>
+                        <p class="font-bold text-white text-sm">ChatGPT</p>
+                        <p class="text-xs text-neutral-400 mt-0.5">Arte y estilos de Mizuné, Trinity &amp; Althéa</p>
+                    </div>
+                    <div class="rounded-2xl bg-neutral-900/70 border border-neutral-800 p-4">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-1">Colaboración Especial</span>
+                        <p class="collab-font text-white text-base">Castillo Lunar</p>
+                        <p class="text-xs text-neutral-400 mt-0.5">Luneth &amp; Elizabeth (ayudantes secretas)</p>
+                    </div>
+                </div>
+
+                <!-- Recursos externos -->
+                <div class="rounded-2xl bg-neutral-900/70 border border-neutral-800 p-4 mb-4">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-2">Recursos Externos</span>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-neutral-800 text-neutral-200 border border-neutral-700">Tipografía Inter &amp; Edu VIC WA NT Hand (Google Fonts)</span>
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-neutral-800 text-neutral-200 border border-neutral-700">Tailwind CSS</span>
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-neutral-800 text-neutral-200 border border-neutral-700">Google Gemini</span>
+                    </div>
+                </div>
+
+                <!-- Dedicatoria -->
+                <div class="rounded-2xl bg-neutral-900/70 border border-neutral-800 p-5 text-center">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-neutral-400 mb-2">Dedicatoria</span>
+                    <p class="text-sm text-neutral-200 leading-relaxed italic">
+                        “Dedicado a todos los estudiantes que buscan superarse día a día. Que este juego te recuerde que la constancia, el orden y un buen descanso valen más que cualquier desvelada antes de un examen.”
+                    </p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Toast de notificaciones -->
+    <div id="toast" class="toast glass-card rounded-2xl px-4 py-3 flex items-center gap-3 max-w-xs">
+        <span id="toast-icon" class="text-xl">✦</span>
+        <div>
+            <p id="toast-title" class="text-xs font-extrabold text-white"></p>
+            <p id="toast-desc" class="text-xs text-neutral-400"></p>
+        </div>
+    </div>
+
+    <script>
+        // ==================== CONFIGURACIÓN Y ESTADO ====================
+        const SKINS = [
+            { id: 'mizune_default', helper: 'mizune', name: 'Mizuné Clásica', img: 'imagenes/Mizuné.png', price: 0, desc: 'Uniforme escolar negro clásico.' },
+            { id: 'mizune_blanc', helper: 'mizune', name: 'Mizuné Blanc', img: 'imagenes/Mizuné_blanc.png', price: 500, desc: 'Estilo urbano en blanco con moños negros.' },
+            { id: 'mizune_alter', helper: 'mizune', name: 'Mizuné Alter', img: 'imagenes/Mizuné_alter.png', price: 800, desc: 'Chaqueta dark street con detalles felinos.' },
+            { id: 'trinity_default', helper: 'trinity', name: 'Trinity Clásica', img: 'imagenes/trinity.png', price: 0, desc: 'Uniforme oscuro con detalles de cruces.' },
+            { id: 'trinity_blanc', helper: 'trinity', name: 'Trinity Blanc', img: 'imagenes/trinity_blanc.png', price: 500, desc: 'Estilo urbano en blanco con moños negros.' },
+            { id: 'trinity_alter', helper: 'trinity', name: 'Trinity Alter', img: 'imagenes/trinity_alter.png', price: 800, desc: 'Conjunto gótico urbano con chaqueta y corbata.' },
+            { id: 'althea_default', helper: 'althea', name: 'Althéa Clásica', img: 'imagenes/Althéa.png', price: 0, desc: 'Uniforme escolar clásico en negro.' },
+            { id: 'althea_blanc', helper: 'althea', name: 'Althéa Blanc', img: 'imagenes/Althéa_blanc.png', price: 500, desc: 'Estilo urbano en blanco con moños negros.' },
+            { id: 'althea_alter', helper: 'althea', name: 'Althéa Alter', img: 'imagenes/Althéa_alter.png', price: 800, desc: 'Conjunto urbano oscuro con chaqueta y corbata.' },
+            { id: 'luneth_default', helper: 'luneth', name: 'Luneth', img: 'imagenes/Luneth.png', price: 0, desc: 'Colaboración Castillo Lunar.', hiddenInShop: true },
+            { id: 'elizabeth_default', helper: 'elizabeth', name: 'Elizabeth', img: 'imagenes/Elizabeth.png', price: 0, desc: 'Colaboración Castillo Lunar.', hiddenInShop: true }
+        ];
+
+        const ACHIEVEMENTS = [
+            { id: 'first_win', icon: '✨', title: 'Primer Paso', desc: 'Responde correctamente tu primer problema.', reward: 100, check: (s) => s.totalCorrect >= 1 },
+            { id: 'streak_5', icon: '🔥', title: 'En Racha', desc: 'Consigue una racha de 5 aciertos seguidos.', reward: 200, check: (s) => s.bestStreakEver >= 5 },
+            { id: 'ten_correct', icon: '🧠', title: 'Mente Ágil', desc: 'Acumula 10 respuestas correctas en total.', reward: 250, check: (s) => s.totalCorrect >= 10 },
+            { id: 'algebra_master', icon: '𝑥', title: 'Maestro del Álgebra', desc: 'Acierta 5 problemas de Álgebra.', reward: 300, check: (s) => s.correctByCat.algebra >= 5 },
+            { id: 'calculo_master', icon: 'd/dx', title: 'Genio del Cálculo', desc: 'Acierta 5 derivadas de Cálculo Diferencial.', reward: 350, check: (s) => s.correctByCat.calculo >= 5 },
+            { id: 'first_skin', icon: '🛍️', title: 'Estilo Propio', desc: 'Compra tu primera skin en la tienda.', reward: 150, check: (s) => s.ownedSkins.filter(id => !['luneth_default', 'elizabeth_default'].includes(id)).length > 3 },
+            { id: 'collab_luneth', icon: '🌙', title: 'Leyenda Lunar (Difícil)', desc: 'Consigue una racha de 15 aciertos seguidos para desbloquear a Luneth (Castillo Lunar).', reward: 500, unlockHelper: 'luneth', check: (s) => s.bestStreakEver >= 15 },
+            { id: 'collab_elizabeth', icon: '👑', title: 'Soberana del Cálculo (Difícil)', desc: 'Acumula 50 respuestas correctas en total para desbloquear a Elizabeth (Castillo Lunar).', reward: 600, unlockHelper: 'elizabeth', check: (s) => s.totalCorrect >= 50 }
+        ];
+
+        const DEFAULT_SAVE = {
+            sparks: 0,
+            ownedSkins: ['mizune_default', 'trinity_default', 'althea_default'],
+            equippedSkins: { mizune: 'mizune_default', trinity: 'trinity_default', althea: 'althea_default', luneth: 'luneth_default', elizabeth: 'elizabeth_default' },
+            unlockedHelpers: ['mizune', 'trinity', 'althea'],
+            unlockedAchievements: [],
+            totalCorrect: 0,
+            totalAnswered: 0,
+            bestStreakEver: 0,
+            correctByCat: { basico: 0, algebra: 0, calculo: 0 },
+            answeredByCat: { basico: 0, algebra: 0, calculo: 0 },
+            helperAffinity: { mizune: 0, trinity: 0, althea: 0, luneth: 0, elizabeth: 0 },
+            daily: { date: '', count: 0, claimed: false, streakDays: 0, lastCompletedDate: '' }
+        };
+
+        let saveData = Object.assign({}, DEFAULT_SAVE, JSON.parse(localStorage.getItem('mathmaster_save') || '{}'));
+        saveData.ownedSkins = Array.from(new Set([...(saveData.ownedSkins || []), 'mizune_default', 'trinity_default', 'althea_default']));
+        saveData.unlockedHelpers = Array.from(new Set([...(saveData.unlockedHelpers || []), 'mizune', 'trinity', 'althea']));
+        saveData.equippedSkins = Object.assign({}, DEFAULT_SAVE.equippedSkins, saveData.equippedSkins || {});
+        saveData.correctByCat = Object.assign({}, DEFAULT_SAVE.correctByCat, saveData.correctByCat || {});
+        saveData.answeredByCat = Object.assign({}, DEFAULT_SAVE.answeredByCat, saveData.answeredByCat || {});
+        saveData.helperAffinity = Object.assign({}, DEFAULT_SAVE.helperAffinity, saveData.helperAffinity || {});
+        saveData.daily = Object.assign({}, DEFAULT_SAVE.daily, saveData.daily || {});
+
+        function persistSave() {
+            localStorage.setItem('mathmaster_save', JSON.stringify(saveData));
+            updateSparksUI();
+        }
+
+        function updateSparksUI() {
+            const h = document.getElementById('header-sparks');
+            const s = document.getElementById('shop-sparks');
+            if (h) h.textContent = saveData.sparks;
+            if (s) s.textContent = saveData.sparks;
+        }
+
+        function getEquippedSkin(helperKey) {
+            const id = saveData.equippedSkins[helperKey] || `${helperKey}_default`;
+            return SKINS.find(sk => sk.id === id) || SKINS.find(sk => sk.helper === helperKey);
+        }
+
+        let toastTimeout;
+        function showToast(icon, title, desc) {
+            document.getElementById('toast-icon').textContent = icon;
+            document.getElementById('toast-title').textContent = title;
+            document.getElementById('toast-desc').textContent = desc;
+            const toast = document.getElementById('toast');
+            toast.classList.add('show');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => toast.classList.remove('show'), 3200);
+        }
+
+        function checkAchievements() {
+            let gained = false;
+            ACHIEVEMENTS.forEach(ach => {
+                if (!saveData.unlockedAchievements.includes(ach.id) && ach.check(saveData)) {
+                    saveData.unlockedAchievements.push(ach.id);
+                    saveData.sparks += ach.reward;
+                    gained = true;
+                    if (ach.unlockHelper && !saveData.unlockedHelpers.includes(ach.unlockHelper)) {
+                        saveData.unlockedHelpers.push(ach.unlockHelper);
+                        const skinId = `${ach.unlockHelper}_default`;
+                        if (!saveData.ownedSkins.includes(skinId)) saveData.ownedSkins.push(skinId);
+                        showToast('🌙', `¡Nueva Ayudante: ${HELPERS[ach.unlockHelper].name}!`, `Desbloqueada por el logro "${ach.title}".`);
+                    } else {
+                        showToast(ach.icon, `Logro: ${ach.title}`, `+${ach.reward} Sparks celestes`);
+                    }
+                }
+            });
+            if (gained) {
+                persistSave();
+                updateHelperSelectionUI();
+            }
+        }
+
+        function renderShop() {
+            const grid = document.getElementById('shop-grid');
+            grid.innerHTML = '';
+            SKINS.filter(skin => !skin.hiddenInShop).forEach(skin => {
+                const owned = saveData.ownedSkins.includes(skin.id);
+                const equipped = saveData.equippedSkins[skin.helper] === skin.id;
+                const card = document.createElement('div');
+                card.className = 'rounded-2xl bg-neutral-900/70 border border-neutral-800 p-4 flex flex-col justify-between';
+
+                const imgWrap = document.createElement('div');
+                imgWrap.className = 'w-full h-52 rounded-xl bg-neutral-800/40 flex items-end justify-center overflow-hidden mb-3';
+                const img = document.createElement('img');
+                img.src = skin.img;
+                img.alt = skin.name;
+                img.className = 'h-48 object-contain object-bottom';
+                setHelperFallback(img, skin.helper);
+                imgWrap.appendChild(img);
+
+                const info = document.createElement('div');
+                info.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <h3 class="font-bold text-white text-sm">${skin.name}</h3>
+                        <span class="text-xs font-extrabold sparks-text">${owned ? 'Obtenida' : `✦ ${skin.price}`}</span>
+                    </div>
+                    <p class="text-xs text-neutral-400 mb-4">${skin.desc}</p>
+                `;
+
+                const btn = document.createElement('button');
+                btn.className = 'w-full py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ';
+                if (equipped) {
+                    btn.className += 'bg-neutral-800 text-neutral-400 border border-neutral-700 cursor-default';
+                    btn.textContent = 'Equipada';
+                    btn.disabled = true;
+                } else if (owned) {
+                    btn.className += 'bg-neutral-100 text-neutral-950 hover:opacity-90';
+                    btn.textContent = 'Equipar';
+                    btn.addEventListener('click', () => {
+                        saveData.equippedSkins[skin.helper] = skin.id;
+                        persistSave();
+                        refreshMenuPreviews();
+                        renderShop();
+                        showToast('✨', 'Skin equipada', `${skin.name} está lista.`);
+                    });
+                } else {
+                    const canAfford = saveData.sparks >= skin.price;
+                    btn.className += canAfford
+                        ? 'bg-sky-400 text-neutral-950 hover:opacity-90'
+                        : 'bg-neutral-800 text-neutral-500 border border-neutral-700 cursor-not-allowed';
+                    btn.textContent = canAfford ? `Comprar · ✦ ${skin.price}` : `Faltan ${skin.price - saveData.sparks} Sparks`;
+                    btn.addEventListener('click', () => {
+                        if (saveData.sparks < skin.price) {
+                            showToast('✦', 'Sparks insuficientes', 'Resuelve más problemas para conseguir Sparks.');
+                            return;
+                        }
+                        saveData.sparks -= skin.price;
+                        saveData.ownedSkins.push(skin.id);
+                        saveData.equippedSkins[skin.helper] = skin.id;
+                        persistSave();
+                        refreshMenuPreviews();
+                        checkAchievements();
+                        renderShop();
+                        showToast('🛍️', '¡Compra exitosa!', `Equipaste ${skin.name}.`);
+                    });
+                }
+
+                card.appendChild(imgWrap);
+                card.appendChild(info);
+                card.appendChild(btn);
+                grid.appendChild(card);
+            });
+            updateSparksUI();
+        }
+
+        function renderAchievements() {
+            const grid = document.getElementById('achievements-grid');
+            grid.innerHTML = '';
+            ACHIEVEMENTS.forEach(ach => {
+                const unlocked = saveData.unlockedAchievements.includes(ach.id);
+                const card = document.createElement('div');
+                card.className = `rounded-2xl p-4 border flex items-start gap-4 ${unlocked ? 'bg-neutral-900/90 border-sky-400/50' : 'bg-neutral-900/50 border-neutral-800 opacity-75'}`;
+                card.innerHTML = `
+                    <div class="w-12 h-12 rounded-xl bg-neutral-800 flex items-center justify-center text-xl flex-shrink-0">
+                        ${unlocked ? ach.icon : '🔒'}
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="font-bold text-white text-sm">${ach.title}</h3>
+                            <span class="text-xs font-extrabold sparks-text">✦ +${ach.reward}</span>
+                        </div>
+                        <p class="text-xs text-neutral-400 mt-1">${ach.desc}</p>
+                        <span class="inline-block mt-2 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${unlocked ? 'bg-sky-400/20 sparks-text' : 'bg-neutral-800 text-neutral-400'}">
+                            ${unlocked ? 'Completado' : 'Pendiente'}
+                        </span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function getTodayKey() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function getAffinityLevel(xp) {
+            return Math.floor((xp || 0) / 10) + 1;
+        }
+
+        function ensureDailyState() {
+            const today = getTodayKey();
+            if (saveData.daily.date !== today) {
+                saveData.daily.date = today;
+                saveData.daily.count = 0;
+                saveData.daily.claimed = false;
+                persistSave();
+            }
+        }
+
+        function updateDailyUI() {
+            ensureDailyState();
+            const count = Math.min(10, saveData.daily.count || 0);
+            const pct = Math.min(100, (count / 10) * 100);
+            const textEl = document.getElementById('daily-progress-text');
+            const barEl = document.getElementById('daily-progress-bar');
+            const streakEl = document.getElementById('daily-streak-badge');
+            const rewardEl = document.getElementById('daily-reward-label');
+            if (textEl) textEl.textContent = `${count} / 10`;
+            if (barEl) barEl.style.width = `${pct}%`;
+            if (streakEl) streakEl.textContent = `${saveData.daily.streakDays || 0} días seguidos`;
+            if (rewardEl) rewardEl.textContent = saveData.daily.claimed ? '✅ Desafío completado hoy (+250 Sparks)' : 'Recompensa: ✦ +250 Sparks';
+        }
+
+        function renderStats() {
+            document.getElementById('stat-total-correct').textContent = saveData.totalCorrect || 0;
+            document.getElementById('stat-total-answered').textContent = saveData.totalAnswered || 0;
+            document.getElementById('stat-best-streak').textContent = saveData.bestStreakEver || 0;
+            document.getElementById('stat-daily-streak').textContent = saveData.daily.streakDays || 0;
+
+            const catNames = { basico: 'Básico', algebra: 'Álgebra', calculo: 'Cálculo Diferencial' };
+            const catList = document.getElementById('stats-categories-list');
+            catList.innerHTML = '';
+            ['basico', 'algebra', 'calculo'].forEach(key => {
+                const c = saveData.correctByCat[key] || 0;
+                const a = Math.max(c, saveData.answeredByCat[key] || 0);
+                const pct = a > 0 ? Math.round((c / a) * 100) : 0;
+                const row = document.createElement('div');
+                row.className = 'rounded-2xl bg-neutral-900/70 border border-neutral-800 p-4';
+                row.innerHTML = `
+                    <div class="flex items-center justify-between text-xs mb-1.5">
+                        <span class="font-bold text-white">${catNames[key]}</span>
+                        <span class="text-neutral-400">${c}/${a} aciertos · <strong class="text-white">${pct}%</strong></span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-neutral-800 overflow-hidden">
+                        <div class="h-full bg-sky-400 transition-all duration-300" style="width: ${pct}%;"></div>
+                    </div>
+                `;
+                catList.appendChild(row);
+            });
+
+            const affList = document.getElementById('stats-affinity-list');
+            affList.innerHTML = '';
+            saveData.unlockedHelpers.forEach(key => {
+                const xp = saveData.helperAffinity[key] || 0;
+                const lvl = getAffinityLevel(xp);
+                const progress = (xp % 10) * 10;
+                const card = document.createElement('div');
+                card.className = 'rounded-2xl bg-neutral-900/70 border border-neutral-800 p-3 flex items-center gap-3';
+                card.innerHTML = `
+                    <div class="flex-1">
+                        <div class="flex items-center justify-between text-xs mb-1">
+                            <span class="font-bold text-white">${HELPERS[key]?.name || key}</span>
+                            <span class="font-bold sparks-text">Nv. ${lvl}</span>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full bg-neutral-800 overflow-hidden">
+                            <div class="h-full bg-sky-400" style="width: ${progress}%;"></div>
+                        </div>
+                        <span class="text-[10px] text-neutral-400 mt-1 block">${xp} aciertos juntos</span>
+                    </div>
+                `;
+                affList.appendChild(card);
+            });
+        }
+
+        function refreshMenuPreviews() {
+            ['mizune', 'trinity', 'althea', 'luneth', 'elizabeth'].forEach(key => {
+                const el = document.getElementById(`preview-${key}`);
+                if (el) {
+                    el.src = getEquippedSkin(key).img;
+                    setHelperFallback(el, key);
+                }
+            });
+
+            // Actualizar ayudante activa en el menú principal
+            const helperData = HELPERS[state.helper];
+            const equippedSkin = getEquippedSkin(state.helper);
+            const menuImg = document.getElementById('menu-active-helper-img');
+            const menuName = document.getElementById('menu-helper-name');
+            const menuSkin = document.getElementById('menu-helper-skin');
+            const menuDialog = document.getElementById('menu-helper-dialog');
+
+            if (menuImg && helperData && equippedSkin) {
+                menuImg.src = equippedSkin.img;
+                menuImg.classList.toggle('luneth-pose', state.helper === 'luneth');
+                setHelperFallback(menuImg, state.helper);
+            }
+            if (menuName && helperData) menuName.textContent = helperData.name;
+            const menuAff = document.getElementById('menu-helper-affinity');
+            if (menuAff) menuAff.textContent = `Nv. ${getAffinityLevel(saveData.helperAffinity[state.helper] || 0)}`;
+            if (menuSkin && equippedSkin) menuSkin.textContent = equippedSkin.name;
+            if (menuDialog && helperData) menuDialog.textContent = pick(helperData.start);
+
+            renderMenuSkinSelector();
+            updateDailyUI();
+        }
+
+        function renderMenuSkinSelector() {
+            const container = document.getElementById('menu-skin-selector');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const helperSkins = SKINS.filter(sk => sk.helper === state.helper);
+            // Si la ayudante solo tiene 1 skin (como Luneth o Elizabeth), ocultamos el selector
+            if (helperSkins.length <= 1) return;
+
+            const gearBtn = document.createElement('button');
+            gearBtn.type = 'button';
+            gearBtn.className = 'w-10 h-10 rounded-full bg-neutral-900/80 border border-neutral-700 text-neutral-200 hover:border-neutral-400 flex items-center justify-center text-lg shadow-lg transition cursor-pointer';
+            gearBtn.title = 'Cambiar skin';
+            gearBtn.textContent = '⚙️';
+
+            const dropdown = document.createElement('div');
+            dropdown.className = 'hidden absolute bottom-12 left-1/2 -translate-x-1/2 glass-card rounded-2xl p-2 flex flex-col gap-1.5 min-w-[160px] z-30';
+
+            helperSkins.forEach(skin => {
+                const owned = saveData.ownedSkins.includes(skin.id);
+                const equipped = saveData.equippedSkins[state.helper] === skin.id;
+                const shortName = skin.name.replace(HELPERS[state.helper].name, '').trim() || 'Clásica';
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-full px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer text-left flex items-center justify-between gap-2 ';
+
+                if (equipped) {
+                    btn.className += 'bg-neutral-100 text-neutral-950 border-neutral-100';
+                    btn.innerHTML = `<span>${shortName}</span><span>✓</span>`;
+                } else if (owned) {
+                    btn.className += 'bg-neutral-900/70 text-neutral-200 border-neutral-700 hover:border-neutral-400';
+                    btn.textContent = shortName;
+                } else {
+                    btn.className += 'bg-neutral-900/40 text-neutral-500 border-neutral-800 hover:border-neutral-600';
+                    btn.textContent = `🔒 ${shortName}`;
+                }
+
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (!owned) {
+                        showToast('🔒', 'Skin bloqueada', `Cómprala en la Tienda por ✦ ${skin.price} Sparks.`);
+                        return;
+                    }
+                    if (equipped) {
+                        dropdown.classList.add('hidden');
+                        return;
+                    }
+                    saveData.equippedSkins[state.helper] = skin.id;
+                    persistSave();
+                    refreshMenuPreviews();
+                    showToast('✨', 'Skin equipada', `${skin.name} está lista.`);
+                });
+
+                dropdown.appendChild(btn);
+            });
+
+            gearBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                dropdown.classList.toggle('hidden');
+            });
+
+            container.appendChild(dropdown);
+            container.appendChild(gearBtn);
+        }
+
+        // Cerrar el menú desplegable de skins al hacer clic fuera
+        document.addEventListener('click', () => {
+            const openDropdown = document.querySelector('#menu-skin-selector > div');
+            if (openDropdown) openDropdown.classList.add('hidden');
+        });
+
+        // ==================== HELPERS Y ESTADO ====================
+        const HELPERS = {
+            mizune: {
+                name: 'Mizuné',
+                img: 'imagenes/Mizuné.png',
+                fallback: 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 280"><rect width="200" height="280" rx="20" fill="#262626"/><circle cx="100" cy="85" r="42" fill="#d4d4d4"/><path d="M55 245 Q100 140 145 245 Z" fill="#171717"/><text x="100" y="268" text-anchor="middle" fill="#a3a3a3" font-family="sans-serif" font-size="14">Mizuné</text></svg>`),
+                start: [
+                    'Concéntrate. Revisa bien los signos antes de elegir.',
+                    'Empecemos. Si necesitas una pista, pulsa "Pedir Consejo".'
+                ],
+                correct: [
+                    'Excelente cálculo. Sigue así.',
+                    'Correcto. Buen dominio del tema.',
+                    'Impecable. Pasemos a la siguiente.'
+                ],
+                wrong: [
+                    'Casi. Revisa la explicación para no repetir el error.',
+                    'No pasa nada, analiza el procedimiento paso a paso.'
+                ],
+                streak: [
+                    '¡Buena racha! Mantén ese ritmo.',
+                    'Tus respuestas son muy precisas.'
+                ],
+                lowLife: [
+                    'Solo te queda 1 vida. Tómate un segundo para verificar.'
+                ]
+            },
+            trinity: {
+                name: 'Trinity',
+                img: 'imagenes/trinity.png',
+                fallback: 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 280"><rect width="200" height="280" rx="20" fill="#262626"/><circle cx="100" cy="85" r="42" fill="#e5e5e5"/><path d="M55 245 Q100 140 145 245 Z" fill="#404040"/><text x="100" y="268" text-anchor="middle" fill="#a3a3a3" font-family="sans-serif" font-size="14">Trinity</text></svg>`),
+                start: [
+                    'Veamos qué tan rápido resuelves esto. Aquí estoy si ocupas ayuda.',
+                    'Sin prisas pero sin pausas. ¿Listo?'
+                ],
+                correct: [
+                    '¡Muy bien! Lo hiciste ver fácil.',
+                    'Directo al blanco. ¡Sigue así!',
+                    'Esa respuesta estuvo perfecta.'
+                ],
+                wrong: [
+                    'Ups, se escapó por poco. Mira el truco en la explicación.',
+                    'Tranquilo, la próxima la sacas a la primera.'
+                ],
+                streak: [
+                    '¡Estás imparable! Gran racha.',
+                    'Así se hace, no bajes el nivel.'
+                ],
+                lowLife: [
+                    'Última vida… usa "Pedir Consejo" si dudas.'
+                ]
+            },
+            althea: {
+                name: 'Althéa',
+                img: 'imagenes/Althéa.png',
+                fallback: 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 280"><rect width="200" height="280" rx="20" fill="#262626"/><circle cx="100" cy="85" r="42" fill="#93c5fd"/><path d="M55 245 Q100 140 145 245 Z" fill="#171717"/><text x="100" y="268" text-anchor="middle" fill="#a3a3a3" font-family="sans-serif" font-size="14">Althéa</text></svg>`),
+                start: [
+                    'Con calma, tú puedes con esto. Estoy aquí para ayudarte.',
+                    'Vamos paso a paso. Revisa bien cada opción.'
+                ],
+                correct: [
+                    '¡Lo lograste! Muy bien hecho.',
+                    'Excelente, cada vez te sale más natural.',
+                    'Así se hace, sigue confiando en ti.'
+                ],
+                wrong: [
+                    'No te desanimes, mira la explicación y seguimos.',
+                    'Es parte de aprender. La próxima seguro la aciertas.'
+                ],
+                streak: [
+                    '¡Qué buena racha llevas! Estoy orgullosa de ti.',
+                    'Vas increíble, mantén la concentración.'
+                ],
+                lowLife: [
+                    'Te queda una vida, respira hondo antes de responder.'
+                ]
+            },
+            luneth: {
+                name: 'Luneth',
+                img: 'imagenes/Luneth.png',
+                fallback: 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 280"><rect width="200" height="280" rx="20" fill="#1e293b"/><circle cx="100" cy="85" r="42" fill="#e2e8f0"/><path d="M55 245 Q100 140 145 245 Z" fill="#0f172a"/><text x="100" y="268" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="14">Luneth</text></svg>`),
+                start: [
+                    'Saludos desde el Castillo Lunar. Veamos tu destreza.',
+                    'La precisión es tu mejor aliada en este desafío.'
+                ],
+                correct: [
+                    'Brillante. Digno del Castillo Lunar.',
+                    'Exacto. Tu mente está muy clara.'
+                ],
+                wrong: [
+                    'Un pequeño tropiezo. Observa la solución con calma.',
+                    'Aún puedes remontar, confío en ti.'
+                ],
+                streak: [
+                    'Tu racha resplandece como la luna llena.',
+                    'Impresionante constancia.'
+                ],
+                lowLife: [
+                    'Última oportunidad. Tómate tu tiempo.'
+                ]
+            },
+            elizabeth: {
+                name: 'Elizabeth',
+                img: 'imagenes/Elizabeth.png',
+                fallback: 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 280"><rect width="200" height="280" rx="20" fill="#27272a"/><circle cx="100" cy="85" r="42" fill="#d6d3d1"/><path d="M55 245 Q100 140 145 245 Z" fill="#18181b"/><text x="100" y="268" text-anchor="middle" fill="#a1a1aa" font-family="sans-serif" font-size="14">Elizabeth</text></svg>`),
+                start: [
+                    '¡Qué gusto acompañarte! Vamos a romper récords hoy.',
+                    'Desde el Castillo Lunar, lista para ayudarte a ganar.'
+                ],
+                correct: [
+                    '¡Genial! Sabía que la acertarías.',
+                    '¡Excelente trabajo! Sigamos sumando.'
+                ],
+                wrong: [
+                    '¡No pasa nada! La siguiente es tuya.',
+                    'Mira la explicación y continuemos con ánimo.'
+                ],
+                streak: [
+                    '¡Eres increíble! Qué gran racha.',
+                    '¡Nadie te detiene hoy!'
+                ],
+                lowLife: [
+                    'Solo queda 1 vida… ¡tú puedes lograrlo!'
+                ]
+            }
+        };
+
+        const state = {
+            category: 'basico',
+            difficulty: 'facil',
+            helper: 'mizune',
+            timerEnabled: true,
+            score: 0,
+            streak: 0,
+            bestStreak: 0,
+            lives: 3,
+            questionNum: 1,
+            correctCount: 0,
+            answeredCount: 0,
+            currentProblem: null,
+            answered: false,
+            timerId: null,
+            timeLeft: 25,
+            maxTime: 25
+        };
+
+        // ==================== HORARIO (8:00 AM - 10:00 PM) ====================
+        const SLEEP_TIPS = [
+            'Dormir entre 7 y 9 horas ayuda a que tu cerebro consolide la memoria antes de un examen.',
+            'Aleja el celular al menos 30 minutos antes de dormir; la luz azul dificulta el descanso profundo.',
+            'Estudiar de madrugada suele ser menos efectivo que repasar en la mañana con la mente descansada.',
+            'Prepara tu mochila y tus útiles desde hoy para despertar más tranquilo el día del examen.',
+            'Respira profundo 4 segundos, mantén 4 segundos y exhala 4 segundos para relajar tu mente.',
+            'Evita el café o bebidas energéticas por la noche para no afectar la calidad de tu sueño.'
+        ];
+
+        function isWithinPlayHours() {
+            const hour = new Date().getHours();
+            return hour >= 8 && hour < 22;
+        }
+
+        function formatCurrentTime() {
+            const now = new Date();
+            return now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function applyTimeOfDayTheme() {
+            const now = new Date();
+            const currentMinutes = now.getHours() * 60 + now.getMinutes();
+            const startMinutes = 8 * 60;
+            const endMinutes = 22 * 60;
+
+            const t = Math.max(0, Math.min(1, (currentMinutes - startMinutes) / (endMinutes - startMinutes)));
+            const bgVal = Math.round(252 - t * 242);
+            const cardVal = Math.round(255 - t * 232);
+            const bubbleVal = Math.round(248 - t * 225);
+            const isLight = bgVal > 128;
+
+            const root = document.documentElement;
+            root.style.setProperty('--bg-dark', `rgb(${bgVal}, ${bgVal}, ${bgVal})`);
+            root.style.setProperty('--card-bg', `rgba(${cardVal}, ${cardVal}, ${cardVal}, 0.9)`);
+            root.style.setProperty('--bubble-bg', `rgba(${bubbleVal}, ${bubbleVal}, ${bubbleVal}, 0.95)`);
+            root.style.setProperty('--accent-border', isLight ? 'rgba(0, 0, 0, 0.14)' : 'rgba(255, 255, 255, 0.14)');
+            root.style.setProperty('--bubble-border', isLight ? 'rgba(0, 0, 0, 0.2)' : 'rgba(115, 115, 115, 0.7)');
+            root.style.setProperty('--text-primary', isLight ? '#111111' : '#f5f5f5');
+            root.style.setProperty('--text-secondary', isLight ? '#525252' : '#a3a3a3');
+            root.style.setProperty('--card-shadow', isLight ? 'rgba(0, 0, 0, 0.14)' : 'rgba(0, 0, 0, 0.75)');
+
+            document.body.classList.toggle('day-light', isLight);
+
+            const clockBadge = document.getElementById('clock-badge');
+            if (clockBadge) clockBadge.textContent = formatCurrentTime();
+        }
+
+        function enforceSchedule() {
+            const closedScreen = document.getElementById('closed-screen');
+            const timeDisplay = document.getElementById('current-time-display');
+            const tipDisplay = document.getElementById('sleep-tip-display');
+            if (timeDisplay) timeDisplay.textContent = formatCurrentTime();
+
+            if (!isWithinPlayHours()) {
+                clearInterval(state.timerId);
+                if (tipDisplay) tipDisplay.textContent = pick(SLEEP_TIPS);
+                closedScreen.classList.remove('hidden');
+            } else {
+                closedScreen.classList.add('hidden');
+            }
+        }
+
+        // ==================== UTILIDADES ====================
+        const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+        const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+        const shuffle = (arr) => arr.sort(() => Math.random() - 0.5);
+
+        function setHelperFallback(imgEl, helperKey) {
+            imgEl.onerror = () => {
+                imgEl.onerror = null;
+                if (HELPERS[helperKey]) imgEl.src = HELPERS[helperKey].fallback;
+            };
+        }
+
+        function say(type) {
+            const helper = HELPERS[state.helper];
+            const el = document.getElementById('helper-dialog');
+            if (el && helper && helper[type]) {
+                el.textContent = pick(helper[type]);
+            }
+        }
+
+        // ==================== GENERADORES DE PROBLEMAS ====================
+        function genBasico(diff) {
+            const ops = ['+', '-', '*', '/'];
+            const op = pick(ops);
+            const range = diff === 'facil' ? [2, 12] : diff === 'medio' ? [5, 25] : [10, 50];
+            let a = randInt(range[0], range[1]);
+            let b = randInt(range[0], range[1]);
+            let ans, q, explanation, hint;
+
+            if (op === '+') {
+                ans = a + b;
+                q = `${a} + ${b} = ?`;
+                explanation = `Sumando ${a} + ${b} obtenemos ${ans}.`;
+                hint = `Descompón ${b} en decenas y unidades para sumar más rápido.`;
+            } else if (op === '-') {
+                if (a < b) [a, b] = [b, a];
+                ans = a - b;
+                q = `${a} − ${b} = ?`;
+                explanation = `Al restar ${b} a ${a} queda ${ans}.`;
+                hint = `Piensa cuánto le falta a ${b} para llegar a ${a}.`;
+            } else if (op === '*') {
+                if (diff === 'dificil') { a = randInt(6, 18); b = randInt(4, 15); }
+                ans = a * b;
+                q = `${a} × ${b} = ?`;
+                explanation = `Multiplicar ${a} por ${b} da ${ans}.`;
+                hint = `Puedes separar ${b} en partes más pequeñas y sumar los resultados.`;
+            } else {
+                b = randInt(2, diff === 'facil' ? 9 : 12);
+                ans = randInt(2, diff === 'facil' ? 10 : 18);
+                a = b * ans;
+                q = `${a} ÷ ${b} = ?`;
+                explanation = `${a} dividido entre ${b} es ${ans}, porque ${b} × ${ans} = ${a}.`;
+                hint = `Busca qué número multiplicado por ${b} te da ${a}.`;
+            }
+
+            const options = new Set([ans]);
+            while (options.size < 4) {
+                const offset = pick([-10, -5, -3, -2, -1, 1, 2, 3, 5, 10]);
+                const candidate = ans + offset;
+                if (candidate >= 0) options.add(candidate);
+            }
+
+            return {
+                badge: 'Básico',
+                question: q,
+                answer: String(ans),
+                options: shuffle([...options].map(String)),
+                explanation,
+                hint
+            };
+        }
+
+        function genAlgebra(diff) {
+            if (diff === 'facil') {
+                const x = randInt(2, 12);
+                const b = randInt(1, 15);
+                const c = x + b;
+                return makeAlgebraProblem(
+                    `Si x + ${b} = ${c}, ¿cuánto vale x?`,
+                    x,
+                    `Resta ${b} en ambos lados: x = ${c} − ${b} = ${x}.`,
+                    `Pasa el ${b} restando al otro lado de la ecuación.`
+                );
+            } else if (diff === 'medio') {
+                const a = randInt(2, 8);
+                const x = randInt(2, 10);
+                const b = randInt(1, 12);
+                const c = a * x + b;
+                return makeAlgebraProblem(
+                    `Resuelve: ${a}x + ${b} = ${c}`,
+                    x,
+                    `Primero resta ${b}: ${a}x = ${c - b}. Luego divide entre ${a}: x = ${x}.`,
+                    `Primero despeja ${a}x restando ${b} a ${c}.`
+                );
+            } else {
+                const a = randInt(3, 9);
+                const x = randInt(2, 10);
+                const b = randInt(2, 10);
+                const c = a * x - b;
+                return makeAlgebraProblem(
+                    `Resuelve: ${a}x − ${b} = ${c}`,
+                    x,
+                    `Suma ${b} en ambos lados: ${a}x = ${c + b}. Divide entre ${a}: x = ${x}.`,
+                    `Como ${b} está restando, pásalo sumando al otro lado.`
+                );
+            }
+        }
+
+        function makeAlgebraProblem(question, ans, explanation, hint) {
+            const options = new Set([ans]);
+            while (options.size < 4) {
+                const cand = ans + pick([-4, -3, -2, -1, 1, 2, 3, 4]);
+                if (cand > 0) options.add(cand);
+            }
+            return {
+                badge: 'Álgebra',
+                question,
+                answer: String(ans),
+                options: shuffle([...options].map(String)),
+                explanation,
+                hint
+            };
+        }
+
+        function genCalculo(diff) {
+            const sup = (n) => String(n).replace(/0/g,'⁰').replace(/1/g,'¹').replace(/2/g,'²').replace(/3/g,'³').replace(/4/g,'⁴').replace(/5/g,'⁵');
+            const a = randInt(2, diff === 'facil' ? 5 : 9);
+            const n = randInt(2, diff === 'facil' ? 3 : 5);
+            const coef = a * n;
+            const newExp = n - 1;
+            const ans = newExp === 1 ? `${coef}x` : `${coef}x${sup(newExp)}`;
+            const q = `d/dx (${a}x${sup(n)})`;
+
+            const opts = new Set([
+                ans,
+                `${a * (n - 1)}x${newExp === 1 ? '' : sup(newExp)}`,
+                `${coef}x${sup(n)}`,
+                `${a + n}x${newExp === 1 ? '' : sup(newExp)}`
+            ]);
+            while (opts.size < 4) {
+                opts.add(`${coef + randInt(1, 5)}x${newExp === 1 ? '' : sup(newExp)}`);
+            }
+
+            return {
+                badge: 'Cálculo Diferencial',
+                question: q,
+                answer: ans,
+                options: shuffle([...opts]),
+                explanation: `Usando la regla de la potencia: multiplica ${a} × ${n} = ${coef} y resta 1 al exponente (${n} − 1 = ${newExp}). Resultado: ${ans}.`,
+                hint: `Regla de la potencia: baja el exponente ${n} multiplicando a ${a} y réstale 1 al exponente.`
+            };
+        }
+
+        function generateProblem() {
+            let cat = state.category;
+            if (cat === 'mixto') cat = pick(['basico', 'algebra', 'calculo']);
+            if (cat === 'basico') return genBasico(state.difficulty);
+            if (cat === 'algebra') return genAlgebra(state.difficulty);
+            return genCalculo(state.difficulty);
+        }
+
+        function showScreen(id) {
+            ['start-screen', 'game-screen', 'result-screen', 'shop-screen', 'helpers-screen', 'achievements-screen', 'stats-screen', 'credits-screen'].forEach(s => {
+                const el = document.getElementById(s);
+                if (el) el.classList.toggle('hidden', s !== id);
+            });
+        }
+
+        function updateHUD() {
+            document.getElementById('score-display').textContent = state.score;
+            document.getElementById('streak-display').textContent = state.streak;
+            document.getElementById('question-count').textContent = state.questionNum;
+            document.getElementById('lives-display').textContent = '❤️ '.repeat(state.lives) + '🖤 '.repeat(Math.max(0, 3 - state.lives));
+        }
+
+        function startTimer() {
+            clearInterval(state.timerId);
+            const barContainer = document.getElementById('timer-bar-container');
+            const bar = document.getElementById('timer-bar');
+            const text = document.getElementById('problem-timer-text');
+
+            if (!state.timerEnabled) {
+                barContainer.classList.add('hidden');
+                text.textContent = 'Sin límite';
+                return;
+            }
+
+            barContainer.classList.remove('hidden');
+            state.maxTime = state.difficulty === 'facil' ? 30 : state.difficulty === 'medio' ? 22 : 16;
+            state.timeLeft = state.maxTime;
+            bar.style.width = '100%';
+            text.textContent = `${state.timeLeft}s`;
+
+            state.timerId = setInterval(() => {
+                state.timeLeft -= 0.1;
+                const pct = Math.max(0, (state.timeLeft / state.maxTime) * 100);
+                bar.style.width = `${pct}%`;
+                text.textContent = `${Math.ceil(state.timeLeft)}s`;
+
+                if (state.timeLeft <= 0) {
+                    clearInterval(state.timerId);
+                    handleAnswer(null, true);
+                }
+            }, 100);
+        }
+
+        function loadProblem() {
+            state.answered = false;
+            state.currentProblem = generateProblem();
+
+            document.getElementById('problem-badge').textContent = state.currentProblem.badge;
+            document.getElementById('problem-text').textContent = state.currentProblem.question;
+            document.getElementById('feedback-box').classList.add('hidden');
+
+            const grid = document.getElementById('options-grid');
+            grid.innerHTML = '';
+
+            state.currentProblem.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn rounded-2xl py-4 px-5 text-lg font-bold cursor-pointer';
+                btn.textContent = opt;
+                btn.addEventListener('click', () => handleAnswer(opt, false));
+                grid.appendChild(btn);
+            });
+
+            updateHUD();
+            startTimer();
+        }
+
+        function handleAnswer(selected, isTimeout) {
+            if (state.answered) return;
+            state.answered = true;
+            clearInterval(state.timerId);
+            state.answeredCount++;
+
+            const correct = state.currentProblem.answer;
+            const isCorrect = !isTimeout && selected === correct;
+
+            const buttons = document.querySelectorAll('.option-btn');
+            buttons.forEach(btn => {
+                btn.disabled = true;
+                if (btn.textContent === correct) btn.classList.add('correct');
+                else if (btn.textContent === selected && !isCorrect) btn.classList.add('wrong');
+            });
+
+            const fbTitle = document.getElementById('feedback-title');
+            const fbExp = document.getElementById('feedback-explanation');
+            const catKey = state.currentProblem.badge === 'Básico' ? 'basico' : state.currentProblem.badge === 'Álgebra' ? 'algebra' : 'calculo';
+            saveData.totalAnswered = (saveData.totalAnswered || 0) + 1;
+            saveData.answeredByCat[catKey] = (saveData.answeredByCat[catKey] || 0) + 1;
+
+            if (isCorrect) {
+                state.correctCount++;
+                state.streak++;
+                state.bestStreak = Math.max(state.bestStreak, state.streak);
+                const earned = 100 + (state.streak - 1) * 20;
+                state.score += earned;
+                saveData.sparks += earned;
+                saveData.totalCorrect++;
+                saveData.bestStreakEver = Math.max(saveData.bestStreakEver, state.streak);
+                saveData.correctByCat[catKey] = (saveData.correctByCat[catKey] || 0) + 1;
+
+                // Afinidad de la ayudante activa
+                const prevLvl = getAffinityLevel(saveData.helperAffinity[state.helper] || 0);
+                saveData.helperAffinity[state.helper] = (saveData.helperAffinity[state.helper] || 0) + 1;
+                const newLvl = getAffinityLevel(saveData.helperAffinity[state.helper]);
+                if (newLvl > prevLvl) {
+                    showToast('💖', `${HELPERS[state.helper].name} subió a Nv. ${newLvl}`, 'Tu afinidad aumenta cada vez que juegas con ella.');
+                }
+
+                // Desafío diario
+                ensureDailyState();
+                saveData.daily.count = (saveData.daily.count || 0) + 1;
+                if (saveData.daily.count >= 10 && !saveData.daily.claimed) {
+                    saveData.daily.claimed = true;
+                    saveData.sparks += 250;
+                    const today = getTodayKey();
+                    const y = new Date(); y.setDate(y.getDate() - 1);
+                    const yKey = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+                    saveData.daily.streakDays = saveData.daily.lastCompletedDate === yKey ? (saveData.daily.streakDays || 0) + 1 : 1;
+                    saveData.daily.lastCompletedDate = today;
+                    showToast('📅', '¡Desafío Diario completado!', `+250 Sparks · ${saveData.daily.streakDays} día(s) seguidos`);
+                }
+
+                persistSave();
+                updateDailyUI();
+                checkAchievements();
+                fbTitle.textContent = `✅ ¡Correcto! +${earned} Sparks`;
+                say(state.streak >= 3 ? 'streak' : 'correct');
+            } else {
+                state.streak = 0;
+                state.lives--;
+                persistSave();
+                fbTitle.textContent = isTimeout ? '⏱️ ¡Se acabó el tiempo!' : '❌ Incorrecto';
+                say(state.lives === 1 ? 'lowLife' : 'wrong');
+            }
+
+            fbExp.textContent = state.currentProblem.explanation;
+            document.getElementById('feedback-box').classList.remove('hidden');
+            updateHUD();
+
+            const nextBtn = document.getElementById('next-btn');
+            nextBtn.textContent = state.lives <= 0 ? 'Ver resultados' : 'Siguiente Problema';
+        }
+
+        function endGame() {
+            clearInterval(state.timerId);
+            const acc = state.answeredCount > 0 ? Math.round((state.correctCount / state.answeredCount) * 100) : 0;
+            document.getElementById('final-score').textContent = state.score;
+            document.getElementById('final-accuracy').textContent = `${acc}%`;
+            document.getElementById('final-streak').textContent = state.bestStreak;
+            showScreen('result-screen');
+        }
+
+        function startGame() {
+            if (!isWithinPlayHours()) {
+                enforceSchedule();
+                return;
+            }
+            state.score = 0;
+            state.streak = 0;
+            state.bestStreak = 0;
+            state.lives = 3;
+            state.questionNum = 1;
+            state.correctCount = 0;
+            state.answeredCount = 0;
+
+            const helperData = HELPERS[state.helper];
+            const equippedSkin = getEquippedSkin(state.helper);
+            const activeImg = document.getElementById('active-helper-img');
+            document.getElementById('helper-name-label').textContent = helperData.name;
+            activeImg.src = equippedSkin.img;
+            activeImg.classList.toggle('luneth-pose', state.helper === 'luneth');
+            setHelperFallback(activeImg, state.helper);
+            say('start');
+            showScreen('game-screen');
+            loadProblem();
+        }
+
+        // ==================== EVENTOS ====================
+        document.querySelectorAll('.category-card').forEach(card => {
+            card.addEventListener('click', () => {
+                document.querySelectorAll('.category-card').forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+                state.category = card.dataset.category;
+            });
+        });
+
+        document.querySelectorAll('.diff-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                state.difficulty = btn.dataset.diff;
+            });
+        });
+
+        function updateHelperSelectionUI() {
+            ['luneth', 'elizabeth'].forEach(key => {
+                const card = document.getElementById(`helper-card-${key}`);
+                if (card) {
+                    const isUnlocked = saveData.unlockedHelpers.includes(key);
+                    card.classList.toggle('hidden', !isUnlocked);
+                }
+            });
+
+            document.querySelectorAll('.helper-card').forEach(card => {
+                const isSelected = card.dataset.helper === state.helper;
+                card.classList.toggle('selected', isSelected);
+            });
+            ['mizune', 'trinity', 'althea', 'luneth', 'elizabeth'].forEach(key => {
+                const badge = document.getElementById(`badge-${key}`);
+                if (!badge) return;
+                if (state.helper === key) {
+                    badge.textContent = 'Seleccionada';
+                    badge.className = 'inline-block mt-3 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-neutral-100 text-neutral-950';
+                } else {
+                    badge.textContent = 'Seleccionar';
+                    badge.className = 'inline-block mt-3 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-neutral-800 text-neutral-400';
+                }
+            });
+        }
+
+        document.querySelectorAll('.helper-card').forEach(card => {
+            card.addEventListener('click', () => {
+                state.helper = card.dataset.helper;
+                updateHelperSelectionUI();
+                refreshMenuPreviews();
+                showToast('👤', 'Ayudante actualizada', `${HELPERS[state.helper].name} te acompañará en la partida.`);
+            });
+        });
+
+        document.getElementById('helpers-btn').addEventListener('click', () => {
+            clearInterval(state.timerId);
+            refreshMenuPreviews();
+            updateHelperSelectionUI();
+            showScreen('helpers-screen');
+        });
+        document.getElementById('helpers-back-btn').addEventListener('click', () => showScreen('start-screen'));
+
+        document.getElementById('timer-toggle').addEventListener('click', () => {
+            state.timerEnabled = !state.timerEnabled;
+            document.getElementById('timer-status-badge').textContent = state.timerEnabled ? 'ON' : 'OFF';
+        });
+
+        document.getElementById('start-btn').addEventListener('click', startGame);
+        document.getElementById('play-again-btn').addEventListener('click', startGame);
+
+        document.getElementById('home-btn').addEventListener('click', () => {
+            clearInterval(state.timerId);
+            showScreen('start-screen');
+        });
+
+        document.getElementById('back-menu-btn').addEventListener('click', () => {
+            clearInterval(state.timerId);
+            showScreen('start-screen');
+        });
+
+        document.getElementById('shop-btn').addEventListener('click', () => {
+            clearInterval(state.timerId);
+            renderShop();
+            showScreen('shop-screen');
+        });
+        document.getElementById('shop-back-btn').addEventListener('click', () => showScreen('start-screen'));
+
+        document.getElementById('achievements-btn').addEventListener('click', () => {
+            clearInterval(state.timerId);
+            renderAchievements();
+            showScreen('achievements-screen');
+        });
+        document.getElementById('achievements-back-btn').addEventListener('click', () => showScreen('start-screen'));
+
+        document.getElementById('stats-btn').addEventListener('click', () => {
+            clearInterval(state.timerId);
+            renderStats();
+            showScreen('stats-screen');
+        });
+        document.getElementById('stats-back-btn').addEventListener('click', () => showScreen('start-screen'));
+
+        document.getElementById('credits-btn').addEventListener('click', () => {
+            clearInterval(state.timerId);
+            showScreen('credits-screen');
+        });
+        document.getElementById('credits-back-btn').addEventListener('click', () => showScreen('start-screen'));
+
+        document.getElementById('next-btn').addEventListener('click', () => {
+            if (state.lives <= 0) {
+                endGame();
+            } else {
+                state.questionNum++;
+                loadProblem();
+            }
+        });
+
+        document.getElementById('hint-btn').addEventListener('click', () => {
+            if (state.currentProblem && state.currentProblem.hint) {
+                document.getElementById('helper-dialog').textContent = `💡 Consejo: ${state.currentProblem.hint}`;
+            }
+        });
+
+        document.getElementById('recheck-time-btn').addEventListener('click', () => {
+            applyTimeOfDayTheme();
+            enforceSchedule();
+        });
+
+        // ==================== ATAJO SECRETO (DESBLOQUEAR TODO) ====================
+        function unlockEverythingSecret() {
+            saveData.sparks = Math.max(saveData.sparks, 99999);
+            saveData.ownedSkins = SKINS.map(s => s.id);
+            saveData.unlockedHelpers = Object.keys(HELPERS);
+            saveData.unlockedAchievements = ACHIEVEMENTS.map(a => a.id);
+            saveData.totalCorrect = Math.max(saveData.totalCorrect, 50);
+            saveData.bestStreakEver = Math.max(saveData.bestStreakEver, 15);
+            saveData.correctByCat = {
+                basico: Math.max(saveData.correctByCat.basico || 0, 10),
+                algebra: Math.max(saveData.correctByCat.algebra || 0, 10),
+                calculo: Math.max(saveData.correctByCat.calculo || 0, 10)
+            };
+            persistSave();
+            refreshMenuPreviews();
+            updateHelperSelectionUI();
+            if (!document.getElementById('shop-screen').classList.contains('hidden')) renderShop();
+            if (!document.getElementById('achievements-screen').classList.contains('hidden')) renderAchievements();
+            showToast('🔓', 'Modo Secreto Activado', '¡Todo el contenido y 99,999 Sparks desbloqueados!');
+        }
+
+        // Atajo de teclado: Ctrl + Shift + G
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'g') {
+                e.preventDefault();
+                unlockEverythingSecret();
+            }
+        });
+
+        // Atajo oculto con mouse/táctil: 5 clics rápidos en el logo "M"
+        let secretClicks = 0;
+        let secretClickTimer;
+        document.getElementById('home-btn').addEventListener('click', () => {
+            secretClicks++;
+            clearTimeout(secretClickTimer);
+            if (secretClicks >= 5) {
+                secretClicks = 0;
+                unlockEverythingSecret();
+            } else {
+                secretClickTimer = setTimeout(() => { secretClicks = 0; }, 1200);
+            }
+        });
+
+        // Fallbacks de imágenes y estado inicial
+        refreshMenuPreviews();
+        updateHelperSelectionUI();
+        updateSparksUI();
+
+        // Iniciar tema y horario
+        applyTimeOfDayTheme();
+        enforceSchedule();
+        setInterval(() => {
+            applyTimeOfDayTheme();
+            enforceSchedule();
+        }, 60000);
+    </script>
+</body>
+</html>
