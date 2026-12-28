@@ -276,11 +276,30 @@
                 max-height: 180px;
             }
         }
+    
+        /* La ayudante queda fija aunque la tarjeta de configuración crezca */
+        @media (min-width: 1024px) {
+            #start-screen .helper-stage { align-self: start; margin-top: 235px; }
+        }
     </style>
 </head>
 <body class="antialiased selection:bg-neutral-500/30">
 
     <!-- ==================== PANTALLA FUERA DE HORARIO ==================== -->
+    <div id="course" role="dialog" aria-modal="true" aria-labelledby="c-title" class="hidden fixed inset-0 z-40 overflow-y-auto p-4" style="background: var(--bg-dark); color: var(--text-primary);">
+        <div style="max-width: 36rem; margin: 2rem auto; line-height: 1.6;">
+            <button id="c-exit" class="text-sm underline cursor-pointer">Volver al menú</button>
+            <p id="c-step" class="text-sm mt-4" style="color: var(--text-secondary);"></p>
+            <h2 id="c-title" class="text-2xl font-extrabold"></h2>
+            <p id="c-text" class="my-3"></p>
+            <pre id="c-code" class="rounded-xl p-4 overflow-x-auto" style="border: 1px solid var(--accent-border);"></pre>
+            <p class="font-bold mt-4 mb-2">Ahora tú: <span id="c-q"></span></p>
+            <div id="c-opts" class="grid gap-2"></div>
+            <p id="c-msg" class="my-3" aria-live="polite"></p>
+            <button id="c-next" class="hidden rounded-xl py-2.5 px-4 font-bold cursor-pointer" style="border: 2px solid var(--text-primary);"></button>
+        </div>
+    </div>
+
     <div id="closed-screen" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4" style="background-color: var(--bg-dark);">
         <div class="glass-card rounded-3xl p-8 max-w-md w-full text-center">
             <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-neutral-800 border border-neutral-700 flex items-center justify-center text-2xl">
@@ -407,7 +426,23 @@
                                 <h3 class="font-bold text-white text-sm">Mixto</h3>
                                 <p class="text-xs text-neutral-400 mt-1">Un reto de todo</p>
                             </div>
+                            <div class="category-card col-span-2 rounded-2xl p-4 bg-neutral-900/70" data-category="programacion">
+                                <div class="text-xl mb-2">&lt;/&gt;</div>
+                                <h3 class="font-bold text-white text-sm">Programación</h3>
+                                <p class="text-xs text-neutral-400 mt-1">Aprende con mini lecciones. Abre las skins Gold.</p>
+                            </div>
                         </div>
+                    </div>
+
+                    <div id="lang-box" class="hidden mb-6">
+                        <label for="lang-select" class="block text-xs font-bold text-neutral-400 mb-2">Lenguaje</label>
+                        <select id="lang-select" class="w-full rounded-xl py-2.5 px-4 text-sm font-bold bg-neutral-900 text-white">
+                            <option value="python">Python</option>
+                            <option value="js">JavaScript</option>
+                            <option value="java">Java</option>
+                            <option value="todos">Todos mezclados</option>
+                        </select>
+                        <button id="c-open" type="button" class="w-full mt-3 rounded-xl py-2.5 px-4 text-sm font-bold cursor-pointer bg-neutral-900 text-white">Aprender desde cero</button>
                     </div>
 
                     <!-- 2. Dificultad -->
@@ -497,6 +532,7 @@
                             <div id="timer-bar" class="h-full bg-neutral-200 transition-all duration-100 ease-linear" style="width: 100%;"></div>
                         </div>
 
+                        <p id="lesson-text" class="hidden mt-4 text-sm text-neutral-300 leading-relaxed"></p>
                         <h2 id="problem-text" class="text-3xl md:text-4xl font-extrabold text-white text-center tracking-tight my-6">
                             ...
                         </h2>
@@ -846,9 +882,9 @@
             { id: 'elizabeth_master', icon: '⚜️', title: 'Elizabeth Master Edition (Difícil)', desc: 'Con Elizabeth: acumula 40 aciertos en Difícil con temporizador.', reward: 700, unlockSkin: 'elizabeth_master_edition', check: (s) => s.elizabethHardCorrect >= 40 },
             { id: 'luneth_master', icon: '🌘', title: 'Luneth Master Edition (Difícil)', desc: 'Con Luneth: consigue 15 aciertos seguidos en Difícil con temporizador.', reward: 750, unlockSkin: 'luneth_master_edition', check: (s) => s.bestLunethHardStreak >= 15 },
             // Skins Gold (Requisitos muy específicos)
-            { id: 'violet_gold', icon: '🏅', title: 'Violet Gold (Extremo)', desc: 'Con Violet: 15 aciertos seguidos en Álgebra, Difícil, con temporizador y sin perder vidas.', reward: 950, unlockSkin: 'violet_gold', check: (s) => s.bestVioletPerfectAlgebra >= 15 },
-            { id: 'elizabeth_gold', icon: '🏅', title: 'Elizabeth Gold (Extremo)', desc: 'Con Elizabeth: 15 aciertos seguidos en Mixto, Difícil, con temporizador y sin perder vidas.', reward: 950, unlockSkin: 'elizabeth_gold', check: (s) => s.bestElizabethPerfect >= 15 },
-            { id: 'alfa_gold', icon: '🏅', title: 'Alfa Gold (Extremo)', desc: 'Con Alfa: 20 aciertos en una partida Mixta, Difícil, con temporizador y sin perder vidas.', reward: 1000, unlockSkin: 'alfa_gold', check: (s) => s.bestAlfaPerfect >= 20 }
+            { id: 'violet_gold', icon: '🏅', title: 'Violet Gold (Extremo)', desc: 'Con Violet: 15 aciertos seguidos en Álgebra, Difícil, con temporizador y sin perder vidas. O bien: 8 seguidos en Programación (Python), con temporizador y sin perder vidas.', reward: 950, unlockSkin: 'violet_gold', check: (s) => s.bestVioletPerfectAlgebra >= 15 || s.code_violet >= 8 },
+            { id: 'elizabeth_gold', icon: '🏅', title: 'Elizabeth Gold (Extremo)', desc: 'Con Elizabeth: 15 aciertos seguidos en Mixto, Difícil, con temporizador y sin perder vidas. O bien: 8 seguidos en Programación (JavaScript), con temporizador y sin perder vidas.', reward: 950, unlockSkin: 'elizabeth_gold', check: (s) => s.bestElizabethPerfect >= 15 || s.code_elizabeth >= 8 },
+            { id: 'alfa_gold', icon: '🏅', title: 'Alfa Gold (Extremo)', desc: 'Con Alfa: 20 aciertos en una partida Mixta, Difícil, con temporizador y sin perder vidas. O bien: 12 seguidos en Programación (Todos mezclados), con temporizador y sin perder vidas.', reward: 1000, unlockSkin: 'alfa_gold', check: (s) => s.bestAlfaPerfect >= 20 || s.code_alfa >= 12 }
         ];
 
         const DEFAULT_SAVE = {
@@ -869,8 +905,8 @@
             elizabethHardCorrect: 0,
             bestElizabethPerfect: 0,
             bestLunethHardStreak: 0,
-            correctByCat: { basico: 0, algebra: 0, calculo: 0 },
-            answeredByCat: { basico: 0, algebra: 0, calculo: 0 },
+            correctByCat: { basico: 0, algebra: 0, calculo: 0, programacion: 0 },
+            answeredByCat: { basico: 0, algebra: 0, calculo: 0, programacion: 0 },
             helperAffinity: { mizune: 0, trinity: 0, althea: 0, violet: 0, luneth: 0, elizabeth: 0, alfa: 0 },
             daily: { date: '', count: 0, claimed: false, streakDays: 0, lastCompletedDate: '' }
         };
@@ -1100,10 +1136,10 @@
             document.getElementById('stat-best-streak').textContent = saveData.bestStreakEver || 0;
             document.getElementById('stat-daily-streak').textContent = saveData.daily.streakDays || 0;
 
-            const catNames = { basico: 'Básico', algebra: 'Álgebra', calculo: 'Cálculo Diferencial' };
+            const catNames = { basico: 'Básico', algebra: 'Álgebra', calculo: 'Cálculo Diferencial', programacion: 'Programación' };
             const catList = document.getElementById('stats-categories-list');
             catList.innerHTML = '';
-            ['basico', 'algebra', 'calculo'].forEach(key => {
+            ['basico', 'algebra', 'calculo', 'programacion'].forEach(key => {
                 const c = saveData.correctByCat[key] || 0;
                 const a = Math.max(c, saveData.answeredByCat[key] || 0);
                 const pct = a > 0 ? Math.round((c / a) * 100) : 0;
@@ -1485,7 +1521,8 @@
             const tipDisplay = document.getElementById('sleep-tip-display');
             if (timeDisplay) timeDisplay.textContent = formatCurrentTime();
 
-            if (!isWithinPlayHours()) {
+            const jugando = !document.getElementById('game-screen').classList.contains('hidden');
+            if (!isWithinPlayHours() && !jugando) {
                 clearInterval(state.timerId);
                 if (tipDisplay) tipDisplay.textContent = pick(SLEEP_TIPS);
                 closedScreen.classList.remove('hidden');
@@ -1497,7 +1534,13 @@
         // ==================== UTILIDADES ====================
         const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
         const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-        const shuffle = (arr) => arr.sort(() => Math.random() - 0.5);
+        const shuffle = (arr) => {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        };
 
         function setHelperFallback(imgEl, helperKey) {
             imgEl.onerror = () => {
@@ -1626,7 +1669,22 @@
             const n = randInt(3, 5);
             let question, ans, wrong, explanation, hint;
 
-            if (Math.random() < 0.5) {
+            const regla = Math.random();
+            if (regla < 0.25) {
+                // Producto: (ax + b)(x^n)
+                question = `d/dx [(${a}x + ${b})(x${sup(n)})]`;
+                ans = `${a * (n + 1)}x${sup(n)} + ${b * n}x${sup(n - 1)}`;
+                wrong = [`${a * n}x${sup(n - 1)}`, `${a * n}x${sup(n)} + ${b * n}x${sup(n - 1)}`, `${a * (n + 1)}x${sup(n)} + ${b}x${sup(n - 1)}`];
+                explanation = `Regla del producto: u'v + uv' = ${a}x${sup(n)} + (${a}x + ${b})(${n}x${sup(n - 1)}) = ${ans}.`;
+                hint = "Usa u'v + uv'.";
+            } else if (regla < 0.5) {
+                // Cociente: ax / (x + b)
+                question = `d/dx [${a}x / (x + ${b})]`;
+                ans = `${a * b} / (x + ${b})²`;
+                wrong = [`−${a * b} / (x + ${b})²`, `${a} / (x + ${b})²`, `${a * b} / (x + ${b})`];
+                explanation = `Regla del cociente: (u'v − uv') / v² = [${a}(x + ${b}) − ${a}x] / (x + ${b})² = ${ans}.`;
+                hint = "Usa (u'v − uv') / v².";
+            } else if (regla < 0.75) {
                 const m = randInt(2, n - 1);
                 const k = randInt(2, 9);
                 const t1 = term(a * n, n - 1);
@@ -1678,7 +1736,134 @@
             };
         }
 
+        // Formato: lección|pregunta|correcta|mala|mala|mala
+        const CODE_BANK = {
+            python: String.raw`print() muestra texto en pantalla.|¿Qué imprime print("Hola" + "Sol")?|HolaSol|Hola Sol|Hola+Sol|Error
+= guarda un valor en una variable.|x = 3\nx = x + 2\nprint(x)|5|3|2|32
+// divide y descarta los decimales.|print(7 // 2)|3|3.5|4|1
+% da el residuo de una división.|print(10 % 3)|1|3|0|3.33
+Las listas empiezan en el índice 0.|a = [4, 8, 9]\nprint(a[1])|8|4|9|1
+len() cuenta los elementos.|print(len("gato"))|4|3|5|gato
+range(n) va de 0 a n−1.|for i in range(3):\n    print(i, end="")|012|123|0123|3
+if ejecuta su bloque solo si la condición es verdadera.|n = 5\nif n > 3:\n    print("sí")\nelse:\n    print("no")|sí|no|5|sí no
+def crea una función y return devuelve el resultado.|def doble(n):\n    return n * 2\nprint(doble(6))|12|6|36|66
+append() agrega al final de una lista.|a = [1]\na.append(2)\nprint(a)|[1, 2]|[2, 1]|[3]|[1]`,
+            js: String.raw`console.log() muestra un valor en la consola.|console.log(2 + 3)|5|23|2 + 3|undefined
+Un texto + un número se unen como texto.|console.log("2" + 3)|23|5|6|Error
+const declara una variable que no se reasigna.|const a = 1;\na = 2;|Da error|a vale 2|a vale 1|a vale 3
+=== compara valor y tipo.|console.log(5 === "5")|false|true|5|Error
+Los arreglos empiezan en el índice 0.|const a = [7, 8, 9];\nconsole.log(a[0])|7|8|9|0
+length indica cuántos elementos hay.|console.log([1, 2, 3].length)|3|2|4|6
+++ suma 1 a la variable.|let x = 4;\nx++;\nconsole.log(x)|5|4|6|41
+% da el residuo de una división.|console.log(9 % 4)|1|2|5|2.25
+return devuelve el resultado de una función.|function f(n) { return n * n; }\nconsole.log(f(4))|16|8|4|44
+push() agrega al final del arreglo.|const a = [1];\na.push(2);\nconsole.log(a.length)|2|1|3|0`,
+            java: String.raw`System.out.println() imprime una línea.|System.out.println(4 + 1);|5|41|4 + 1|Error
+int guarda números enteros.|int x = 7 / 2;\nSystem.out.println(x);|3|3.5|4|2
+String guarda texto.|¿Qué tipo guarda "Hola"?|String|int|boolean|char
+boolean solo admite dos valores.|¿Cuál es un boolean válido?|true|"true"|yes|True
+Cada instrucción termina con un símbolo.|¿Con qué termina una instrucción?|;|.|:|,
+Los arreglos empiezan en el índice 0.|int[] a = {3, 6};\nSystem.out.println(a[1]);|6|3|1|0
+== compara números.|System.out.println(2 == 2);|true|false|2|Error
+for repite mientras la condición sea verdadera.|for (int i = 0; i < 3; i++)\n  System.out.print(i);|012|123|0123|3`,
+        };
+        const LANG_NAMES = { python: 'Python', js: 'JavaScript', java: 'Java' };
+
+        function genProgramacion() {
+            if (!state.codeQueue.length) {
+                const langs = state.lang === 'todos' ? Object.keys(CODE_BANK) : [state.lang];
+                state.codeQueue = shuffle(langs.flatMap(l => CODE_BANK[l].split('\n').map(row => [l, row])));
+            }
+            const [l, row] = state.codeQueue.pop();
+            const [lesson, q, ...opts] = row.split('|');
+            const question = q.replace(/\\n/g, '\n');
+            return { badge: LANG_NAMES[l], cat: 'programacion', lesson, question, answer: opts[0],
+                options: shuffle(opts), explanation: `${lesson} Respuesta: ${opts[0]}`,
+                hint: 'Relee la mini lección y sigue el código línea por línea.' };
+        }
+
+        // ==================== CURSO DESDE CERO ====================
+        const COURSE = {
+            python: String.raw`Tu primer programa|Un programa es una lista de instrucciones. print() muestra en pantalla lo que pongas dentro. El texto va entre comillas.|print("Hola")|¿Cuál muestra Luna?|print("Luna")|print(Luna)|mostrar "Luna"
+Variables|Una variable es una caja con nombre donde guardas un valor. Se crea con =.|edad = 15\nprint(edad)|Si x = 4, ¿qué imprime print(x)?|4|x|"x"
+Operaciones|Puedes sumar +, restar -, multiplicar * y dividir /.|total = 3 * 4\nprint(total)|¿Cuánto es 2 + 3 * 2?|8|10|7
+Decisiones|if ejecuta algo solo si se cumple una condición; else cubre el otro caso. Los espacios al inicio indican qué va dentro.|if 7 > 5:\n    print("mayor")\nelse:\n    print("menor")|Si la condición es falsa, ¿qué bloque se ejecuta?|El de else|El de if|Los dos
+Repeticiones|for repite instrucciones. range(3) da 0, 1 y 2.|for i in range(3):\n    print(i)|¿Cuántas veces repite range(5)?|5|4|6
+Listas|Una lista guarda varios valores en orden. La primera posición es la 0.|frutas = ["uva", "pera"]\nprint(frutas[0])|¿Qué es frutas[1]?|pera|uva|Error
+Funciones|Una función es un bloque con nombre que puedes reutilizar. Se define con def y devuelve con return.|def suma(a, b):\n    return a + b\nprint(suma(2, 3))|¿Qué devuelve suma(4, 4)?|8|44|4`,
+            js: String.raw`Tu primer programa|Un programa es una lista de instrucciones. console.log() muestra lo que pongas dentro. El texto va entre comillas.|console.log("Hola");|¿Cuál muestra Luna?|console.log("Luna");|console.log(Luna);|print Luna
+Variables|Una variable es una caja con nombre. let permite cambiar su valor y const no.|let puntos = 10;\npuntos = 20;\nconsole.log(puntos);|¿Con cuál puedes cambiar el valor después?|let|const|Con ninguna
+Operaciones|Puedes sumar +, restar -, multiplicar * y dividir /.|console.log(3 * 4);|¿Cuánto es 2 + 3 * 2?|8|10|7
+Decisiones|if ejecuta su bloque entre llaves solo si la condición es verdadera; else cubre el otro caso.|if (7 > 5) {\n  console.log("mayor");\n} else {\n  console.log("menor");\n}|Si la condición es falsa, ¿qué se ejecuta?|El bloque de else|El bloque de if|Los dos
+Repeticiones|for tiene un inicio, una condición y un avance. i++ suma 1.|for (let i = 0; i < 3; i++) {\n  console.log(i);\n}|¿Cuál es el último número que muestra?|2|3|0
+Arreglos|Un arreglo guarda varios valores en orden. La primera posición es la 0.|const frutas = ["uva", "pera"];\nconsole.log(frutas[0]);|¿Qué es frutas[1]?|pera|uva|Error
+Funciones|Una función es un bloque reutilizable. return devuelve el resultado.|function suma(a, b) {\n  return a + b;\n}\nconsole.log(suma(2, 3));|¿Qué devuelve suma(4, 4)?|8|44|4`,
+            java: String.raw`Tu primer programa|En Java las instrucciones van dentro de una clase y del método main. Cada instrucción termina con ;|public class Main {\n  public static void main(String[] args) {\n    System.out.println("Hola");\n  }\n}|¿Con qué termina una instrucción?|;|.|:
+Variables|En Java dices el tipo de cada variable: int para enteros y String para texto.|int edad = 15;\nString nombre = "Ana";|¿Qué tipo usas para guardar 8?|int|String|texto
+Operaciones|Usa + - * /. Entre enteros, la división descarta los decimales.|System.out.println(9 / 2);  // 4|¿Cuánto es 7 / 2 entre enteros?|3|3.5|4
+Decisiones|if ejecuta su bloque si la condición es verdadera; else cubre el otro caso.|if (7 > 5) {\n  System.out.println("mayor");\n}|¿Qué muestra el ejemplo?|mayor|7|Nada
+Repeticiones|for tiene un inicio, una condición y un avance.|for (int i = 0; i < 3; i++) {\n  System.out.println(i);\n}|¿Cuántos números muestra?|3|2|4
+Arreglos|Un arreglo guarda varios valores del mismo tipo. La primera posición es la 0.|int[] n = {5, 9};\nSystem.out.println(n[0]);|¿Qué es n[1]?|9|5|1
+Métodos|Un método es un bloque reutilizable. Se indica el tipo que devuelve.|static int suma(int a, int b) {\n  return a + b;\n}|¿Qué devuelve suma(4, 4)?|8|44|4`,
+        };
+        let course = { lang: 'python', i: 0 };
+        const $ = (id) => document.getElementById(id);
+        const courseRows = () => COURSE[course.lang].split('\n');
+        const nl = (t) => t.replace(/\\n/g, '\n');
+
+        function renderLesson() {
+            const [title, text, code, q, ...opts] = courseRows()[course.i].split('|');
+            $('c-step').textContent = `${LANG_NAMES[course.lang]}, lección ${course.i + 1} de ${courseRows().length}`;
+            $('c-title').textContent = title;
+            $('c-text').textContent = text;
+            $('c-code').textContent = nl(code);
+            $('c-q').textContent = q;
+            $('c-msg').textContent = '';
+            $('c-next').classList.add('hidden');
+            $('c-opts').innerHTML = '';
+            const good = opts[0];
+            shuffle(opts).forEach(opt => {
+                const b = document.createElement('button');
+                b.className = 'rounded-xl py-2.5 px-4 cursor-pointer text-left';
+                b.style.border = '1px solid var(--accent-border)';
+                b.textContent = opt;
+                b.onclick = () => {
+                    const ok = opt === good;
+                    $('c-msg').textContent = ok ? '¡Muy bien!' : 'Casi. Revisa el ejemplo e inténtalo otra vez.';
+                    if (!ok) return;
+                    saveData.course = saveData.course || {};
+                    saveData.course[course.lang] = Math.max(saveData.course[course.lang] || 0, course.i + 1);
+                    persistSave();
+                    $('c-next').textContent = course.i + 1 < courseRows().length ? 'Siguiente lección' : 'Jugar ahora';
+                    $('c-next').classList.remove('hidden');
+                };
+                $('c-opts').appendChild(b);
+            });
+            $('course').scrollTop = 0;
+        }
+
+        $('c-open').addEventListener('click', () => {
+            course.lang = $('lang-select').value;
+            if (!COURSE[course.lang]) course.lang = 'python';
+            const done = (saveData.course || {})[course.lang] || 0;
+            course.i = done < courseRows().length ? done : 0;
+            renderLesson();
+            $('course').classList.remove('hidden');
+        });
+        $('c-exit').addEventListener('click', () => $('course').classList.add('hidden'));
+        $('c-next').addEventListener('click', () => {
+            if (course.i + 1 < courseRows().length) {
+                course.i++;
+                renderLesson();
+            } else {
+                $('course').classList.add('hidden');
+                $('lang-select').value = course.lang;
+                startGame();
+            }
+        });
+
         function generateProblem() {
+            if (state.category === 'programacion') return genProgramacion();
             let cat = state.category;
             if (cat === 'mixto') cat = pick(['basico', 'algebra', 'calculo']);
             if (cat === 'basico') return genBasico(state.difficulty);
@@ -1687,6 +1872,7 @@
         }
 
         function showScreen(id) {
+            if (id !== 'game-screen') setTimeout(enforceSchedule, 0);
             ['start-screen', 'game-screen', 'result-screen', 'shop-screen', 'helpers-screen', 'achievements-screen', 'stats-screen', 'credits-screen'].forEach(s => {
                 const el = document.getElementById(s);
                 if (el) el.classList.toggle('hidden', s !== id);
@@ -1716,6 +1902,7 @@
             barContainer.classList.remove('hidden');
             state.maxTime = state.difficulty === 'facil' ? 30 : state.difficulty === 'medio' ? 22 : 16;
             if (state.difficulty === 'dificil' && state.currentProblem.badge === 'Cálculo Diferencial') state.maxTime = 30;
+            if (state.currentProblem.cat === 'programacion') state.maxTime = 40;
             state.timeLeft = state.maxTime;
             bar.style.width = '100%';
             text.textContent = `${state.timeLeft}s`;
@@ -1738,7 +1925,15 @@
             state.currentProblem = generateProblem();
 
             document.getElementById('problem-badge').textContent = state.currentProblem.badge;
-            document.getElementById('problem-text').textContent = state.currentProblem.question;
+            const textEl = document.getElementById('problem-text');
+            const isCode = state.currentProblem.cat === 'programacion';
+            textEl.textContent = state.currentProblem.question;
+            textEl.style.whiteSpace = isCode ? 'pre-wrap' : '';
+            textEl.style.fontSize = isCode ? '1.125rem' : '';
+            textEl.style.textAlign = isCode ? 'left' : '';
+            const lessonEl = document.getElementById('lesson-text');
+            lessonEl.textContent = state.currentProblem.lesson || '';
+            lessonEl.classList.toggle('hidden', !isCode);
             document.getElementById('feedback-box').classList.add('hidden');
 
             const grid = document.getElementById('options-grid');
@@ -1774,7 +1969,8 @@
 
             const fbTitle = document.getElementById('feedback-title');
             const fbExp = document.getElementById('feedback-explanation');
-            const catKey = state.currentProblem.badge === 'Básico' ? 'basico' : state.currentProblem.badge === 'Álgebra' ? 'algebra' : 'calculo';
+            const isCode = state.currentProblem.cat === 'programacion';
+            const catKey = isCode ? 'programacion' : state.currentProblem.badge === 'Básico' ? 'basico' : state.currentProblem.badge === 'Álgebra' ? 'algebra' : 'calculo';
             saveData.totalAnswered = (saveData.totalAnswered || 0) + 1;
             saveData.answeredByCat[catKey] = (saveData.answeredByCat[catKey] || 0) + 1;
 
@@ -1787,7 +1983,7 @@
                 const earned = Math.round((100 + Math.min(state.streak - 1, 5) * 20) * mult * (timed ? 1 : 0.75));
 
                 // Logros en Medio/Difícil con temporizador
-                if (timed && state.difficulty !== 'facil') {
+                if (!isCode && timed && state.difficulty !== 'facil') {
                     state.hardStreak++;
                     saveData.hardCorrect++;
                     saveData.bestHardStreak = Math.max(saveData.bestHardStreak, state.hardStreak);
@@ -1796,7 +1992,16 @@
                 }
 
                 // Logros en Difícil con temporizador
-                const hardTimed = timed && state.difficulty === 'dificil';
+                const hardTimed = !isCode && timed && state.difficulty === 'dificil';
+
+                // Ruta de programación hacia las skins Gold
+                if (isCode && timed && state.lives === 3) {
+                    const meta = { violet: 'python', elizabeth: 'js', alfa: 'todos' };
+                    if (state.category === 'programacion' && meta[state.helper] === state.lang) {
+                        const key = 'code_' + state.helper;
+                        saveData[key] = Math.max(saveData[key] || 0, state.streak);
+                    }
+                }
                 if (hardTimed) {
                     state.dificilTimedStreak++;
                 } else {
@@ -1818,7 +2023,7 @@
 
                 // Requisitos Master Edition y Gold de Violet
                 if (state.helper === 'violet') {
-                    if (timed && state.difficulty !== 'facil') {
+                    if (!isCode && timed && state.difficulty !== 'facil') {
                         saveData.bestVioletHardStreak = Math.max(saveData.bestVioletHardStreak || 0, state.hardStreak);
                     }
                     if (hardTimed && state.category === 'algebra' && state.lives === 3) {
@@ -1911,6 +2116,8 @@
             state.questionNum = 1;
             state.correctCount = 0;
             state.answeredCount = 0;
+            state.codeQueue = [];
+            state.lang = document.getElementById('lang-select').value;
 
             const helperData = HELPERS[state.helper];
             const equippedSkin = getEquippedSkin(state.helper);
@@ -1929,6 +2136,7 @@
             card.addEventListener('click', () => {
                 document.querySelectorAll('.category-card').forEach(c => c.classList.remove('selected'));
                 card.classList.add('selected');
+                document.getElementById('lang-box').classList.toggle('hidden', card.dataset.category !== 'programacion');
                 state.category = card.dataset.category;
             });
         });
@@ -2062,5 +2270,231 @@
             enforceSchedule();
         }, 60000);
     </script>
+<style>
+.x-btn{border:1px solid var(--accent-border);border-radius:.75rem;padding:.6rem 1rem;font-weight:700;font-size:.875rem;cursor:pointer}
+.x-ov{position:fixed;inset:0;z-index:40;overflow-y:auto;padding:2rem 1rem;background:var(--bg-dark);color:var(--text-primary)}
+.x-ov>div{max-width:32rem;margin:auto;display:grid;gap:.75rem}
+.gem{display:inline-block;width:20px;height:20px;position:relative;transform-style:preserve-3d;animation:gem 4s linear infinite;vertical-align:middle}
+.gem i{position:absolute;inset:0;background:linear-gradient(135deg,#f0fbff,#7dd3fc 40%,#0284c7);clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%)}
+.gem i+i{transform:rotateY(90deg);filter:brightness(.75)}
+@keyframes gem{from{transform:perspective(80px) rotateX(12deg) rotateY(0)}to{transform:perspective(80px) rotateX(12deg) rotateY(360deg)}}
+.spark-p{position:fixed;z-index:60;width:8px;height:8px;pointer-events:none;background:#7dd3fc;box-shadow:0 0 8px #38bdf8;border-radius:50%}
+@media(prefers-reduced-motion:reduce){.gem{animation:none}}
+</style>
+<script>
+(() => {
+const Q = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+saveData.errors = saveData.errors || [];
+saveData.castle = saveData.castle || 0;
+
+// Sparks 3D y partículas
+const gem = () => { const g = el('span', 'gem'); g.append(el('i'), el('i')); g.setAttribute('aria-hidden', 'true'); return g; };
+Q('header-sparks').previousElementSibling.replaceWith(gem());
+const shop = Q('shop-sparks').parentNode; shop.firstChild.textContent = ' '; shop.prepend(gem());
+function burst() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = Q('header-sparks').getBoundingClientRect();
+    for (let i = 0; i < 14; i++) {
+        const p = el('span', 'spark-p'); p.style.left = r.left + r.width / 2 + 'px'; p.style.top = r.top + r.height / 2 + 'px';
+        document.body.append(p);
+        const a = Math.random() * 6.28, d = 25 + Math.random() * 45;
+        p.animate([{ opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) scale(.2)`, opacity: 0 }], { duration: 800, easing: 'ease-out' }).onfinish = () => p.remove();
+    }
+}
+let last = saveData.sparks;
+const oldUI = updateSparksUI;
+updateSparksUI = () => { oldUI(); if (saveData.sparks > last) burst(); last = saveData.sparks; };
+
+// Preguntas de programación por nivel
+const FILL = {
+ python: [['____("Hola")  # mostrar texto','print'],['____ i in range(3):\n    print(i)','for'],['____ saludar():\n    print("Hola")','def'],['nums = [1]\nnums.____(2)  # agregar','append'],['print(____("sol"))  # muestra 3','len'],['____ edad > 17:\n    print("adulto")','if']],
+ js: [['____.log("Hola");','console'],['____ PI = 3.14; // no se reasigna','const'],['____ suma(a, b) { return a + b; }','function'],['const a = [1];\na.____(2); // agregar','push'],['console.log("sol".____); // 3','length'],['____ (edad > 17) { console.log("adulto"); }','if']],
+ java: [['System.out.____("Hola");','println'],['____ edad = 15; // entero','int'],['____ nombre = "Ana";','String'],['____ (int i = 0; i < 3; i++) {}','for'],['____ activo = true;','boolean'],['static int doble(int n) { ____ n * 2; }','return']] };
+const ORDER = {
+ python: [['Muestra la suma de dos números',['a = 2','b = 3','print(a + b)']],['Crea una función y úsala',['def hola():','    print("Hola")','hola()']],['Suma los números del 0 al 2',['total = 0','for i in range(3):','    total += i','print(total)']],['Agrega una fruta y muestra la lista',['frutas = []','frutas.append("uva")','print(frutas)']]],
+ js: [['Muestra la suma de dos números',['const a = 2;','const b = 3;','console.log(a + b);']],['Crea una función y úsala',['function hola() {','  console.log("Hola");','}','hola();']],['Suma los números del 0 al 2',['let t = 0;','for (let i = 0; i < 3; i++) {','  t += i;','}','console.log(t);']],['Agrega una fruta y muestra la lista',['const f = [];','f.push("uva");','console.log(f);']]],
+ java: [['Muestra la suma de dos números',['int a = 2;','int b = 3;','System.out.println(a + b);']],['Suma los números del 0 al 2',['int t = 0;','for (int i = 0; i < 3; i++) {','  t += i;','}','System.out.println(t);']],['Muestra un saludo con nombre',['String n = "Ana";','String s = "Hola " + n;','System.out.println(s);']],['Muestra si es mayor',['int x = 9;','if (x > 5) {','  System.out.println("mayor");','}']]] };
+const oldCode = genProgramacion;
+let queue = [], key = '';
+genProgramacion = () => {
+    if (state.difficulty === 'facil') return oldCode();
+    const fill = state.difficulty === 'medio';
+    const k = state.lang + state.difficulty;
+    if (key !== k || !queue.length) {
+        const langs = state.lang === 'todos' ? Object.keys(FILL) : [state.lang];
+        queue = shuffle(langs.flatMap(l => (fill ? FILL : ORDER)[l].map(x => [l, x]))); key = k;
+    }
+    const [l, [a, b]] = queue.pop();
+    const base = { badge: LANG_NAMES[l], cat: 'programacion', options: [] };
+    return fill
+        ? { ...base, type: 'fill', lesson: 'Escribe la palabra que falta.', question: a, answer: b, explanation: `Faltaba: ${b}`, hint: `Empieza con "${b[0]}".` }
+        : { ...base, type: 'order', lesson: 'Toca las líneas en el orden correcto.', question: a, answer: b.join('\n'), lines: b, explanation: b.join(' / '), hint: `La primera línea es: ${b[0]}` };
+};
+const oldLoad = loadProblem;
+loadProblem = () => {
+    oldLoad();
+    const p = state.currentProblem, grid = Q('options-grid');
+    if (p.type === 'fill') {
+        const input = el('input', 'x-btn'); input.setAttribute('aria-label', 'Tu respuesta'); input.autocomplete = 'off'; input.autocapitalize = 'off'; input.style.color = '#111';
+        const ok = el('button', 'x-btn option-btn', 'Comprobar');
+        const send = () => input.value.trim() && handleAnswer(input.value.trim(), false);
+        ok.onclick = send; input.onkeydown = (e) => e.key === 'Enter' && send();
+        grid.append(input, ok);
+    } else if (p.type === 'order') {
+        const picked = [];
+        shuffle([...p.lines]).forEach(line => {
+            const b = el('button', 'x-btn option-btn'); const t = el('span', '', line); t.style.whiteSpace = 'pre'; b.append(t);
+            b.onclick = () => { picked.push(line); b.disabled = true; b.prepend(`${picked.length}. `); if (picked.length === p.lines.length) handleAnswer(picked.join('\n'), false); };
+            grid.append(b);
+        });
+    }
+    powerBtn.disabled = state.powerUsed;
+};
+
+// Repaso de errores y jefe del castillo
+const oldGen = generateProblem;
+let pending = [];
+generateProblem = () => {
+    if (state.category === 'repaso') {
+        if (!pending.length) pending = shuffle([...saveData.errors]);
+        if (pending.length) { const p = pending.pop(); return { ...p, options: shuffle([...p.options]) }; }
+        return genBasico(state.difficulty);
+    }
+    if (state.category === 'jefe') {
+        const c = pick(['basico', 'algebra', 'calculo', 'programacion']);
+        return c === 'basico' ? genBasico(state.difficulty) : c === 'algebra' ? genAlgebra(state.difficulty) : c === 'calculo' ? genCalculo(state.difficulty) : genProgramacion();
+    }
+    return oldGen();
+};
+
+// Poderes: uno por partida
+const POWERS = {
+ mizune: ['Quitar 2 opciones', () => drop(2)],
+ violet: ['+15 segundos', () => { if (!state.problemTimed) return false; state.timeLeft += 15; state.maxTime += 15; }],
+ alfa: ['Escudo: protege 1 vida', () => { state.shield = true; }],
+ trinity: ['Saltar pregunta', () => { setTimeout(loadProblem, 0); }],
+ althea: ['Quitar 1 opción', () => drop(1)],
+ luneth: ['Congelar el tiempo', () => { if (!state.problemTimed) return false; clearInterval(state.timerId); }],
+ elizabeth: ['Sparks dobles', () => { state.double = true; }] };
+function drop(n) {
+    if (state.currentProblem.type) return false;
+    shuffle([...Q('options-grid').children].filter(b => b.textContent !== state.currentProblem.answer)).slice(0, n).forEach(b => { b.disabled = true; b.style.opacity = .25; });
+}
+const powerBtn = el('button', 'x-btn');
+Q('hint-btn').after(powerBtn);
+powerBtn.onclick = () => {
+    if (state.answered || state.powerUsed) return;
+    if (POWERS[state.helper][1]() === false) return showToast('⚡', 'Ahora no se puede', 'Úsalo en otra pregunta.');
+    state.powerUsed = powerBtn.disabled = true;
+};
+
+const oldAnswer = handleAnswer;
+handleAnswer = (sel, timeout) => {
+    if (state.answered) return;
+    const p = state.currentProblem, ok = !timeout && sel === p.answer;
+    if (!ok && state.shield) { state.lives++; state.shield = false; }
+    if (!ok && !saveData.errors.some(e => e.question === p.question)) saveData.errors = [...saveData.errors, p].slice(-30);
+    if (ok && state.category === 'repaso') saveData.errors = saveData.errors.filter(e => e.question !== p.question);
+    const before = state.score;
+    oldAnswer(sel, timeout);
+    if (ok && state.double) { const extra = state.score - before; state.score += extra; saveData.sparks += extra; updateHUD(); }
+    state.double = false;
+    if (ok && state.room !== null && ++state.roomHits === ROOMS[state.room].goal && saveData.castle === state.room) {
+        saveData.castle++; showToast('🏰', 'Sala superada', ROOMS[state.room].end);
+    }
+    persistSave();
+};
+
+// Mapa del Castillo Lunar
+const ROOMS = [
+ { name: 'Vestíbulo', cat: 'basico', goal: 5, end: 'Las puertas de la biblioteca se abren.' },
+ { name: 'Biblioteca', cat: 'algebra', goal: 5, end: 'Un libro revela la escalera a la torre.' },
+ { name: 'Torre del reloj', cat: 'calculo', goal: 5, end: 'El reloj despierta las máquinas del taller.' },
+ { name: 'Taller de autómatas', cat: 'programacion', goal: 5, end: 'El salón del trono ya está abierto.' },
+ { name: 'Salón del trono (jefe)', cat: 'jefe', goal: 8, end: '¡La luna vuelve a brillar sobre el castillo!' }];
+let fromMap = false;
+function openMap() {
+    const ov = el('div', 'x-ov'), box = el('div');
+    box.append(el('h2', 'text-2xl font-extrabold', 'El Castillo Lunar'), el('p', '', 'La luna se apagó. Recorre las salas para encenderla. Cada sala usa la dificultad y el lenguaje elegidos.'));
+    ROOMS.forEach((r, i) => {
+        const b = el('button', 'x-btn', `${i < saveData.castle ? '✅' : i > saveData.castle ? '🔒' : '🌙'} ${r.name}: ${r.goal} aciertos`);
+        b.disabled = i > saveData.castle; if (b.disabled) b.style.opacity = .5;
+        b.onclick = () => { ov.remove(); fromMap = true; state.category = r.cat; state.room = i; state.roomHits = 0; Q('start-btn').click(); fromMap = false; };
+        box.append(b);
+    });
+    const close = el('button', 'x-btn', 'Volver al menú'); close.onclick = () => ov.remove();
+    box.append(close); ov.append(box); document.body.append(ov);
+}
+const card = el('div', 'category-card col-span-2 rounded-2xl p-4 bg-neutral-900/70'); card.dataset.category = 'repaso';
+card.append(el('h3', 'font-bold text-white text-sm', 'Repaso de errores'), el('p', 'text-xs text-neutral-400 mt-1', 'Practica lo que fallaste'));
+document.querySelector('[data-category="programacion"]').after(card);
+card.onclick = () => { document.querySelectorAll('.category-card').forEach(c => c.classList.toggle('selected', c === card)); state.category = 'repaso'; Q('lang-box').classList.add('hidden'); };
+const mapBtn = el('button', 'x-btn w-full mt-3', 'Mapa del Castillo Lunar'); mapBtn.onclick = openMap; Q('start-btn').after(mapBtn);
+
+Q('start-btn').addEventListener('click', (e) => {
+    if (!fromMap) { state.category = document.querySelector('.category-card.selected').dataset.category; state.room = null; }
+    pending = [];
+    if (state.category === 'repaso' && !saveData.errors.length) { e.stopImmediatePropagation(); showToast('✨', 'Sin errores pendientes', 'Juega una partida primero.'); }
+}, true);
+const reset = () => { state.powerUsed = state.shield = state.double = false; state.roomHits = 0; powerBtn.disabled = false; powerBtn.textContent = '⚡ ' + POWERS[state.helper][0]; };
+['start-btn', 'play-again-btn'].forEach(id => Q(id).addEventListener('click', reset));
+const oldStart = startGame;
+startGame = () => { oldStart(); reset(); };
+
+// Respaldo del avance
+const exp = el('button', 'x-btn', 'Exportar avance'), imp = el('button', 'x-btn', 'Importar avance'), file = el('input');
+file.type = 'file'; file.accept = '.json'; file.hidden = true;
+exp.onclick = () => { const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(saveData)], { type: 'application/json' })); a.download = 'mathmaster_respaldo.json'; a.click(); };
+imp.onclick = () => file.click();
+file.onchange = async () => {
+    try {
+        const d = JSON.parse(await file.files[0].text());
+        if (typeof d.sparks !== 'number' || !Array.isArray(d.ownedSkins)) throw 0;
+        localStorage.setItem('mathmaster_save', JSON.stringify(d)); location.reload();
+    } catch { showToast('⚠️', 'Archivo no válido', 'Elige un respaldo de MathMaster.'); }
+};
+Q('stats-back-btn').parentNode.append(exp, imp, file);
+})();
+</script>
+<script>
+(() => {
+function renderHelperSkins() {
+    document.querySelectorAll('.helper-card').forEach(card => {
+        const h = card.dataset.helper;
+        let row = card.querySelector('.card-skins');
+        if (!row) {
+            row = document.createElement('div');
+            row.className = 'card-skins flex flex-wrap justify-center gap-2';
+            row.addEventListener('click', e => e.stopPropagation());
+            card.append(row);
+        }
+        row.innerHTML = '';
+        SKINS.filter(k => k.helper === h).forEach(skin => {
+            const owned = saveData.ownedSkins.includes(skin.id);
+            const on = getEquippedSkin(h).id === skin.id;
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'x-btn';
+            b.style.fontSize = '.7rem';
+            b.style.padding = '.3rem .6rem';
+            if (on) b.style.border = '2px solid var(--text-primary)';
+            if (!owned) b.style.opacity = .5;
+            b.setAttribute('aria-pressed', on);
+            b.textContent = (on ? '✓ ' : owned ? '' : '🔒 ') + skin.name;
+            b.onclick = () => {
+                if (!owned) return showToast('🔒', 'Skin bloqueada', skin.hiddenInShop ? 'Se consigue completando su logro.' : `Cómprala en la Tienda por ${skin.price} Sparks.`);
+                saveData.equippedSkins[h] = skin.id;
+                persistSave();
+                refreshMenuPreviews();
+                renderHelperSkins();
+            };
+            row.append(b);
+        });
+    });
+}
+document.getElementById('helpers-btn').addEventListener('click', renderHelperSkins);
+})();
+</script>
 </body>
 </html>
