@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MathMaster - Juego de Matemáticas</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%20width%3D%2244%22%20height%3D%2244%22%20role%3D%22img%22%20aria-label%3D%22Logo%20de%20MathMaster%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2215%22%20fill%3D%22%230369a1%22/%3E%3Cpath%20d%3D%22M9%2035h7l7%2016%2011-37h22%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M36%2028l16%2020M52%2028L36%2048%22%20stroke%3D%22%23fde68a%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Edu VIC WA NT Hand (Título), Cormorant Garamond (Castillo Lunar) e Inter (UI) -->
@@ -330,9 +331,7 @@
 
         <header class="flex flex-wrap items-center justify-between gap-4 mb-6">
             <button id="home-btn" class="flex items-center gap-3 cursor-pointer text-left">
-                <div class="w-10 h-10 rounded-xl bg-neutral-100 text-neutral-950 font-extrabold flex items-center justify-center text-lg">
-                    M
-                </div>
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="44" height="44" role="img" aria-label="Logo de MathMaster"><rect width="64" height="64" rx="15" fill="#0369a1"/><path d="M9 35h7l7 16 11-37h22" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 28l16 20M52 28L36 48" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/></svg>
                 <div>
                     <h1 class="title-font text-xl font-bold text-white leading-tight">MathMaster</h1>
                     <p class="text-[11px] text-neutral-400">8:00 AM – 10:00 PM</p>
@@ -467,7 +466,7 @@
                             <span id="daily-streak-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-neutral-800 text-neutral-300">0 días seguidos</span>
                         </div>
                         <div class="flex items-center justify-between gap-2 text-xs text-neutral-400 mb-2">
-                            <span>Acierta 10 problemas hoy</span>
+                            <span id="daily-desc">Acierta 10 problemas hoy</span>
                             <span id="daily-progress-text" class="font-bold text-white">0 / 10</span>
                         </div>
                         <div class="w-full h-2 rounded-full bg-neutral-800 overflow-hidden">
@@ -873,6 +872,7 @@
             { id: 'algebra_master', icon: '𝑥', title: 'Maestro del Álgebra', desc: 'Acierta 5 problemas de Álgebra.', reward: 300, check: (s) => s.correctByCat.algebra >= 5 },
             { id: 'calculo_master', icon: 'd/dx', title: 'Genio del Cálculo', desc: 'Acierta 5 derivadas de Cálculo Diferencial.', reward: 350, check: (s) => s.correctByCat.calculo >= 5 },
             { id: 'first_skin', icon: '🛍️', title: 'Estilo Propio', desc: 'Compra tu primera skin en la tienda.', reward: 150, check: (s) => SKINS.some(sk => !sk.hiddenInShop && sk.price > 0 && s.ownedSkins.includes(sk.id)) },
+            { id: 'daily_seven', icon: '🌙', title: 'Constancia Lunar', desc: 'Completa 7 desafíos diarios (no tienen que ser seguidos).', reward: 800, check: (s) => (s.dailyTotal || 0) >= 7 },
             // Ayudantes especiales
             { id: 'collab_luneth', icon: '🌙', title: 'Leyenda Lunar (Difícil)', desc: 'Consigue 15 aciertos seguidos en Medio o Difícil, con temporizador, para desbloquear a Luneth (Castillo Lunar).', reward: 500, unlockHelper: 'luneth', check: (s) => s.bestHardStreak >= 15 },
             { id: 'collab_elizabeth', icon: '👑', title: 'Soberana del Cálculo (Difícil)', desc: 'Acumula 50 aciertos en Medio o Difícil, con temporizador, para desbloquear a Elizabeth (Castillo Lunar).', reward: 600, unlockHelper: 'elizabeth', check: (s) => s.hardCorrect >= 50 },
@@ -1098,6 +1098,22 @@
             return Math.floor((xp || 0) / 10) + 1;
         }
 
+        // Un desafío distinto cada día (rotan en este orden)
+        const DAILY = [
+            { text: 'Acierta 10 problemas de cualquier tipo', goal: 10, reward: 250, ok: () => true },
+            { text: 'Acierta 8 de Álgebra', goal: 8, reward: 300, ok: (c) => c === 'algebra' },
+            { text: 'Logra una racha de 8 aciertos', goal: 8, reward: 350, streak: true, ok: () => true },
+            { text: 'Acierta 6 de Programación', goal: 6, reward: 300, ok: (c) => c === 'programacion' },
+            { text: 'Acierta 10 con temporizador', goal: 10, reward: 300, ok: () => state.problemTimed },
+            { text: 'Acierta 6 de Cálculo', goal: 6, reward: 350, ok: (c) => c === 'calculo' },
+            { text: 'Acierta 8 en Medio o Difícil', goal: 8, reward: 350, ok: () => state.difficulty !== 'facil' },
+            { text: 'Acierta 12 de Básico', goal: 12, reward: 250, ok: (c) => c === 'basico' }
+        ];
+        function todayChallenge() {
+            const d = new Date();
+            return DAILY[Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000) % DAILY.length];
+        }
+
         function ensureDailyState() {
             const today = getTodayKey();
             const y = new Date(); y.setDate(y.getDate() - 1);
@@ -1117,16 +1133,18 @@
 
         function updateDailyUI() {
             ensureDailyState();
-            const count = Math.min(10, saveData.daily.count || 0);
-            const pct = Math.min(100, (count / 10) * 100);
+            const reto = todayChallenge();
+            document.getElementById('daily-desc').textContent = reto.text;
+            const count = saveData.daily.claimed ? reto.goal : Math.min(reto.goal, saveData.daily.count || 0);
+            const pct = (count / reto.goal) * 100;
             const textEl = document.getElementById('daily-progress-text');
             const barEl = document.getElementById('daily-progress-bar');
             const streakEl = document.getElementById('daily-streak-badge');
             const rewardEl = document.getElementById('daily-reward-label');
-            if (textEl) textEl.textContent = `${count} / 10`;
+            if (textEl) textEl.textContent = `${count} / ${reto.goal}`;
             if (barEl) barEl.style.width = `${pct}%`;
             if (streakEl) streakEl.textContent = `${saveData.daily.streakDays || 0} días seguidos`;
-            if (rewardEl) rewardEl.textContent = saveData.daily.claimed ? '✅ Desafío completado hoy (+250 Sparks)' : 'Recompensa: ✦ +250 Sparks';
+            if (rewardEl) rewardEl.textContent = saveData.daily.claimed ? '✅ Desafío completado hoy' : `Recompensa: ✦ +${reto.reward} Sparks`;
         }
 
         function renderStats() {
@@ -2056,16 +2074,18 @@ Métodos|Un método es un bloque reutilizable. Se indica el tipo que devuelve.|s
 
                 // Desafío diario
                 ensureDailyState();
-                saveData.daily.count = (saveData.daily.count || 0) + 1;
-                if (saveData.daily.count >= 10 && !saveData.daily.claimed) {
+                const reto = todayChallenge();
+                if (reto.ok(catKey)) saveData.daily.count = reto.streak ? Math.max(saveData.daily.count || 0, state.streak) : (saveData.daily.count || 0) + 1;
+                if ((saveData.daily.count || 0) >= reto.goal && !saveData.daily.claimed) {
+                    saveData.dailyTotal = (saveData.dailyTotal || 0) + 1;
                     saveData.daily.claimed = true;
-                    saveData.sparks += 250;
+                    saveData.sparks += reto.reward;
                     const today = getTodayKey();
                     const y = new Date(); y.setDate(y.getDate() - 1);
                     const yKey = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
                     saveData.daily.streakDays = saveData.daily.lastCompletedDate === yKey ? (saveData.daily.streakDays || 0) + 1 : 1;
                     saveData.daily.lastCompletedDate = today;
-                    showToast('📅', '¡Desafío Diario completado!', `+250 Sparks · ${saveData.daily.streakDays} día(s) seguidos`);
+                    showToast('📅', '¡Desafío Diario completado!', `+${reto.reward} Sparks · ${saveData.daily.streakDays} día(s) seguidos`);
                 }
 
                 persistSave();
@@ -2494,6 +2514,131 @@ function renderHelperSkins() {
     });
 }
 document.getElementById('helpers-btn').addEventListener('click', renderHelperSkins);
+})();
+</script>
+<script>
+// Cambia los emojis por iconos vectoriales, también en lo que se crea durante el juego
+(() => {
+const I = {
+ '🔒':'M6 11h12v9H6z M8 11V8a4 4 0 0 1 8 0v3',
+ '🌙':'M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z',
+ '🌘':'M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z',
+ '❤':'M12 20C5 15 3 11 4 8a4.5 4.5 0 0 1 8-1 4.5 4.5 0 0 1 8 1c1 3-1 7-8 12z',
+ '✨':'M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2z M18 3v5 M15.5 5.5h5',
+ '🛍':'M5 8h14l-1 12H6z M9 10V7a3 3 0 0 1 6 0v3',
+ '🏅':'M12 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12z M9 10L6 3 M15 10l3-7',
+ '✅':'M4 13l5 5L20 6',
+ '👤':'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21c0-5 4-7 8-7s8 2 8 7',
+ '📅':'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5',
+ '💡':'M9 18h6 M10 21h4 M8 14a6 6 0 1 1 8 0l-1 2H9z',
+ '⚡':'M13 2L4 14h7l-1 8 9-12h-7z',
+ '🏆':'M7 4h10v5a5 5 0 0 1-10 0z M7 6H3c0 3 2 5 4 5 M17 6h4c0 3-2 5-4 5 M12 14v4 M8 21h8',
+ '📊':'M4 21h17 M7 21v-8 M12 21V4 M17 21v-11',
+ 'ℹ':'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 11v6 M12 7v.1',
+ '➕':'M12 5v14 M5 12h14',
+ '🏁':'M5 21V4 M5 4h14l-3 5 3 5H5',
+ '🔥':'M12 3c1 5 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 3 2 3 4 2-2 2-6 1-9z',
+ '🧠':'M12 5a3 3 0 0 0-6 1 3 3 0 0 0-1 6 3 3 0 0 0 2 5 3 3 0 0 0 5 1z M12 5a3 3 0 0 1 6 1 3 3 0 0 1 1 6 3 3 0 0 1-2 5 3 3 0 0 1-5 1',
+ '👑':'M3 7l4 4 5-7 5 7 4-4-2 12H5z',
+ '💜':'M12 20C5 15 3 11 4 8a4.5 4.5 0 0 1 8-1 4.5 4.5 0 0 1 8 1c1 3-1 7-8 12z',
+ '💖':'M12 20C5 15 3 11 4 8a4.5 4.5 0 0 1 8-1 4.5 4.5 0 0 1 8 1c1 3-1 7-8 12z',
+ '🖤':'M12 20C5 15 3 11 4 8a4.5 4.5 0 0 1 8-1 4.5 4.5 0 0 1 8 1c1 3-1 7-8 12z',
+ '⚜':'M12 3c4 4 2 8 0 11-2-3-4-7 0-11z M12 14c2-5 8-5 8-1 0 3-4 3-4 1 M12 14c-2-5-8-5-8-1 0 3 4 3 4 1 M8 16h8 M12 16v5',
+ '⚙':'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M12 2v4 M12 18v4 M2 12h4 M18 12h4 M5 5l3 3 M16 16l3 3 M19 5l-3 3 M8 16l-3 3',
+ '⏱':'M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M12 14V9 M9 2h6',
+ '❌':'M6 6l12 12 M18 6L6 18',
+ '🏰':'M4 21V5h3v3h3V5h4v3h3V5h3v16z M10 21v-5a2 2 0 0 1 4 0v5',
+ '⚠':'M12 3L2 20h20z M12 9v5 M12 17v.1'
+};
+const RE = new RegExp('(' + Object.keys(I).join('|') + ')\uFE0F?', 'u');
+const FILL = { '❤':'#f43f5e', '💜':'#a855f7', '💖':'#ec4899' };
+function icon(ch) {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const a = { viewBox:'0 0 24 24', width:'1.1em', height:'1.1em', fill: FILL[ch] || 'none', stroke: FILL[ch] || 'currentColor', 'stroke-width':2, 'stroke-linecap':'round', 'stroke-linejoin':'round', 'aria-hidden':'true' };
+    for (const k in a) s.setAttribute(k, a[k]);
+    s.style.cssText = 'display:inline-block;vertical-align:-0.18em;flex:none';
+    const p = document.createElementNS(s.namespaceURI, 'path'); p.setAttribute('d', I[ch]); s.append(p);
+    return s;
+}
+function swap(root) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = root.nodeType === 3 ? [root] : [];
+    while (w.nextNode()) nodes.push(w.currentNode);
+    nodes.forEach(n => {
+        if (!n.parentNode || /^(SCRIPT|STYLE|OPTION|TEXTAREA)$/.test(n.parentNode.nodeName)) return;
+        const parts = n.nodeValue.split(new RegExp(RE, 'gu'));
+        if (parts.length > 1) n.replaceWith(...parts.map((t, i) => i % 2 ? icon(t) : t));
+    });
+}
+swap(document.body);
+new MutationObserver(list => list.forEach(m => {
+    if (m.type === 'characterData') swap(m.target); else m.addedNodes.forEach(swap);
+})).observe(document.body, { childList: true, subtree: true, characterData: true });
+})();
+</script>
+<script>
+(() => {
+const $ = (id) => document.getElementById(id);
+const quiet = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+let muted = !!saveData.muted, ctx;
+function sound(notes) {
+    if (muted) return;
+    try {
+        ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+        ctx.resume();
+        notes.forEach((f, i) => {
+            const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i * 0.09;
+            o.type = 'triangle'; o.frequency.value = f;
+            g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+            o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.23);
+        });
+    } catch (e) {}
+}
+const answer = handleAnswer;
+handleAnswer = (sel, timeout) => {
+    if (state.answered) return;
+    const ok = !timeout && sel === state.currentProblem.answer;
+    const unlocked = saveData.unlockedAchievements.length;
+    answer(sel, timeout);
+    const got = saveData.unlockedAchievements.length > unlocked;
+    sound(got ? [523, 659, 784, 1047] : ok ? [660, 880] : [220, 165]);
+    if (quiet()) return;
+    $('problem-text').animate(ok ? [{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }]
+        : [0, -10, 10, -6, 6, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 400 });
+    if (got) $('active-helper-img').animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-22px)' }, { transform: 'translateY(0)' }], { duration: 500, iterations: 2 });
+};
+
+const button = (text) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'x-btn'; b.textContent = text; return b; };
+const mute = button(''), help = button('Tutorial');
+const label = () => { mute.textContent = muted ? 'Sonido: no' : 'Sonido: sí'; mute.setAttribute('aria-pressed', !muted); };
+mute.onclick = () => { muted = !muted; saveData.muted = muted; persistSave(); label(); sound([880]); };
+mute.style.fontSize = help.style.fontSize = '.75rem';
+label();
+$('timer-toggle').after(mute, help);
+
+const STEPS = [
+ ['Bienvenido a MathMaster', 'Elige una categoría y una dificultad, y toca Comenzar Partida. Tienes 3 vidas.'],
+ ['Sparks', 'Ganas Sparks al acertar. Úsalos en la Tienda para comprar skins.'],
+ ['Ayudantes', 'Te acompañan y suben de afinidad. En Ayudantes puedes elegir personaje y cambiar su skin.'],
+ ['Poderes', 'Cada ayudante tiene un poder que puedes usar una vez por partida, junto al botón de consejo.'],
+ ['Castillo y programación', 'Recorre el mapa del Castillo Lunar o aprende a programar desde cero.']];
+function tutorial() {
+    let i = 0;
+    const ov = document.createElement('div'); ov.className = 'x-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    const box = document.createElement('div'), step = document.createElement('p'), h = document.createElement('h2'), p = document.createElement('p');
+    h.className = 'text-2xl font-extrabold';
+    const next = button(''), skip = button('Saltar tutorial');
+    const close = () => { ov.remove(); saveData.tutorial = true; persistSave(); };
+    const draw = () => {
+        step.textContent = `${i + 1} de ${STEPS.length}`; h.textContent = STEPS[i][0]; p.textContent = STEPS[i][1];
+        next.textContent = i < STEPS.length - 1 ? 'Siguiente' : 'Empezar a jugar';
+    };
+    next.onclick = () => { if (i < STEPS.length - 1) { i++; draw(); sound([660]); } else close(); };
+    skip.onclick = close;
+    box.style.marginTop = '20vh';
+    box.append(step, h, p, next, skip); ov.append(box); document.body.append(ov); draw(); next.focus();
+}
+help.onclick = tutorial;
+if (!saveData.tutorial) tutorial();
 })();
 </script>
 </body>
