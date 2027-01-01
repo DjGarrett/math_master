@@ -1177,7 +1177,7 @@
 
             const affList = document.getElementById('stats-affinity-list');
             affList.innerHTML = '';
-            saveData.unlockedHelpers.forEach(key => {
+            saveData.unlockedHelpers.filter(h => !(saveData.trickHelpers || []).includes(h) || saveData.helperAffinity[h]).forEach(key => {
                 const xp = saveData.helperAffinity[key] || 0;
                 const lvl = getAffinityLevel(xp);
                 const progress = (xp % 10) * 10;
@@ -2550,6 +2550,7 @@ const I = {
  '🏰':'M4 21V5h3v3h3V5h4v3h3V5h3v16z M10 21v-5a2 2 0 0 1 4 0v5',
  '⚠':'M12 3L2 20h20z M12 9v5 M12 17v.1'
 };
+Object.assign(I, { '⚔': 'M4 4l12 12 M20 4L8 16 M14 18l4-4 M6 14l4 4 M4 20l3-3 M20 20l-3-3', '♾': 'M12 12c-2-3-3-4-5-4a4 4 0 0 0 0 8c2 0 3-1 5-4s3-4 5-4a4 4 0 0 1 0 8c-2 0-3-1-5-4z', '💬': 'M4 5h16v11H9l-5 4z' });
 const RE = new RegExp('(' + Object.keys(I).join('|') + ')\uFE0F?', 'u');
 const FILL = { '❤':'#f43f5e', '💜':'#a855f7', '💖':'#ec4899' };
 function icon(ch) {
@@ -2642,6 +2643,381 @@ if (!saveData.tutorial) tutorial();
 })();
 </script>
 <script>
+// Extras: medallas de afinidad, categorías nuevas, modo infinito, duelo y progreso semanal
+(() => {
+const Q = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+
+/* 1. Medallas griegas (se muestran en Logros): [letra, forma, color oscuro, color claro] */
+const MEDALS = {
+    mizune: ['μ', 'circle', '#334155', '#e2e8f0'], trinity: ['τ', 'shield', '#92400e', '#fcd34d'],
+    althea: ['θ', 'hexagon', '#065f46', '#6ee7b7'], violet: ['β', 'diamond', '#5b21b6', '#c4b5fd'],
+    luneth: ['λ', 'octagon', '#1e3a8a', '#93c5fd'], elizabeth: ['ε', 'star', '#9f1239', '#fda4af'],
+    alfa: ['α', 'laurel', '#713f12', '#fde047']
+};
+const poly = (n, r, r2 = r) => Array.from({ length: n }, (_, i) => { const d = i % 2 ? r2 : r, a = 2 * Math.PI * i / n; return `${60 + d * Math.sin(a)},${78 - d * Math.cos(a)}`; }).join(' ');
+const SHAPES = {
+    circle: a => `<circle cx="60" cy="78" r="44" ${a}/>`,
+    shield: a => `<path d="M20 38h80v38q0 34-40 48-40-14-40-48z" ${a}/>`,
+    hexagon: a => `<polygon points="${poly(6, 47)}" ${a}/>`,
+    diamond: a => `<polygon points="${poly(4, 50)}" ${a}/>`,
+    octagon: a => `<polygon points="${poly(8, 46)}" ${a}/>`,
+    star: a => `<polygon points="${poly(16, 50, 39)}" ${a}/>`,
+    laurel: a => `<circle cx="60" cy="78" r="48" fill="none" stroke="#eab308" stroke-width="7" stroke-dasharray="9 5"/><circle cx="60" cy="78" r="40" ${a}/>`
+};
+const medal = h => {
+    const [letter, shape, dark, light] = MEDALS[h];
+    return `<svg viewBox="0 0 120 132" width="96" height="106" role="img" aria-label="Medalla ${letter}"><path d="M32 0h22l16 44H48zM88 0H66L50 44h22z" fill="${dark}"/>${SHAPES[shape](`fill="${dark}" stroke="${light}" stroke-width="4"`)}<circle cx="60" cy="78" r="27" fill="none" stroke="${light}" stroke-width="1.5"/><text x="60" y="89" font-family="Georgia, serif" font-size="42" text-anchor="middle" fill="${light}">${letter}</text></svg>`;
+};
+const medals = el('div', 'mt-6');
+Q('achievements-screen').append(medals);
+function drawMedals() {
+    medals.innerHTML = '<p class="font-bold text-white mb-3">Medallas de afinidad</p>';
+    const list = el('div'); list.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px';
+    Object.keys(MEDALS).forEach(h => {
+        const xp = saveData.helperAffinity[h] || 0, won = xp >= 90;
+        const card = el('div', 'rounded-2xl bg-neutral-900/80 border border-neutral-800 p-3 text-center');
+        card.innerHTML = medal(h);
+        card.firstChild.style.cssText = `display:block;margin:0 auto 6px;${won ? '' : 'filter:grayscale(1);opacity:.6'}`;
+        card.append(el('p', 'text-sm font-bold text-white', HELPERS[h].name), el('p', 'text-xs text-neutral-400', won ? 'Conseguida' : `${xp} / 90 aciertos`));
+        list.append(card);
+    });
+    medals.append(list);
+}
+const watch = (id, fn) => new MutationObserver(() => { if (!Q(id).classList.contains('hidden')) fn(); }).observe(Q(id), { attributes: true, attributeFilter: ['class'] });
+watch('achievements-screen', drawMedals);
+/* quita las medallas que antes eran skins */
+saveData.ownedSkins = saveData.ownedSkins.filter(id => !id.endsWith('_medal'));
+Object.entries(saveData.equippedSkins).forEach(([h, id]) => { if (id.endsWith('_medal')) saveData.equippedSkins[h] = `${h}_default`; });
+persistSave();
+const TALK = { 3: 'Ya formamos un buen equipo. ¡Sigamos!', 5: 'Me gusta estudiar contigo. Confío en ti.', 10: 'Llegamos muy lejos. Tu medalla te espera en Logros.' };
+refreshMenuPreviews();
+
+/* 3. Modo infinito */
+let wanted = false, infinite = false, chosen = null;
+const baseGen = generateProblem;
+generateProblem = () => {
+    if (infinite) state.difficulty = state.questionNum > 12 ? 'dificil' : state.questionNum > 5 ? 'medio' : 'facil';
+    return baseGen();
+};
+const setMode = on => {
+    if (on && !infinite) chosen = state.difficulty;
+    if (!on && infinite) state.difficulty = chosen;
+    infinite = on;
+};
+Q('start-btn').addEventListener('click', () => { setMode(wanted); wanted = false; }, true);
+Q('c-open').addEventListener('click', () => setMode(false), true);
+const inf = el('button', 'x-btn'), duel = el('button', 'x-btn', '⚔️ Duelo de 2 jugadores');
+const label = () => inf.textContent = `♾️ Modo infinito (récord: ${saveData.infiniteBest || 0})`;
+inf.onclick = () => { wanted = true; Q('start-btn').click(); };
+label();
+Q('start-btn').after(inf, duel);
+
+/* 6. Registro semanal (y medallas) */
+const week = () => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.toLocaleDateString('en-CA'); };
+const baseAnswer = handleAnswer;
+handleAnswer = (sel, timeout) => {
+    if (state.answered) return;
+    const p = state.currentProblem, h = state.helper, before = getAffinityLevel(saveData.helperAffinity[h]);
+    const ok = !timeout && sel === p.answer;
+    baseAnswer(sel, timeout);
+    const cat = (p.cat === 'programacion' ? 'programacion' : p.badge === 'Básico' ? 'basico' : p.badge === 'Álgebra' ? 'algebra' : 'calculo');
+    const w = (saveData.weekly = saveData.weekly || {})[week()] ||= {};
+    const s = w[cat] ||= [0, 0];
+    s[0] += ok ? 1 : 0; s[1]++;
+    if (infinite) { saveData.infiniteBest = Math.max(saveData.infiniteBest || 0, state.score); label(); }
+    const now = getAffinityLevel(saveData.helperAffinity[h]);
+    if (now > before && TALK[now]) showToast('💬', HELPERS[h].name, TALK[now]);
+    persistSave();
+};
+const chart = el('div', 'rounded-2xl bg-neutral-900/70 border border-neutral-800 p-4 mt-4');
+Q('stats-screen').append(chart);
+const NAMES = { basico: 'Básico', algebra: 'Álgebra', calculo: 'Cálculo', programacion: 'Programación' };
+let shown = 'basico';
+function draw() {
+    chart.innerHTML = '<p class="font-bold text-white">Progreso semanal</p><p class="text-xs text-neutral-400">Porcentaje de aciertos, últimas 6 semanas</p>';
+    const tabs = el('div'); tabs.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:10px 0';
+    Object.entries(NAMES).forEach(([key, name]) => {
+        const t = el('button', 'text-xs font-bold rounded-full px-3 py-1 cursor-pointer ' + (key === shown ? 'bg-sky-400 text-neutral-950' : 'bg-neutral-800 text-neutral-400'), name);
+        t.setAttribute('aria-pressed', key === shown);
+        t.onclick = () => { shown = key; draw(); };
+        tabs.append(t);
+    });
+    chart.append(tabs);
+    const data = Object.entries(saveData.weekly || {}).filter(([, v]) => v[shown]).sort().slice(-6)
+        .map(([k, v]) => [k.slice(8) + '/' + k.slice(5, 7), Math.round(v[shown][0] / v[shown][1] * 100), v[shown]]);
+    if (!data.length) { chart.append(el('p', 'text-sm text-neutral-400 py-8 text-center', 'Juega esta categoría para ver tu progreso.')); return; }
+    const X = i => data.length === 1 ? 190 : 50 + i * 290 / (data.length - 1), Y = p => 150 - p * 1.25;
+    const line = data.map((d, i) => `${X(i)},${Y(d[1])}`).join(' ');
+    const grid = [0, 25, 50, 75, 100].map(p => `<line x1="34" x2="356" y1="${Y(p)}" y2="${Y(p)}" stroke="currentColor" opacity=".15"/><text x="28" y="${Y(p) + 3}" text-anchor="end" font-size="9" fill="currentColor" opacity=".6">${p}</text>`).join('');
+    const dots = data.map((d, i) => `<circle cx="${X(i)}" cy="${Y(d[1])}" r="4.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"><title>${d[2][0]} de ${d[2][1]} aciertos</title></circle><text x="${X(i)}" y="${Y(d[1]) - 10}" text-anchor="middle" font-size="11" font-weight="bold" fill="currentColor">${d[1]}%</text><text x="${X(i)}" y="168" text-anchor="middle" font-size="9" fill="currentColor" opacity=".6">${d[0]}</text>`).join('');
+    const box = el('div', 'text-neutral-400');
+    box.innerHTML = `<svg viewBox="0 0 370 175" width="100%"><defs><linearGradient id="wk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8" stop-opacity=".4"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></linearGradient></defs>${grid}<polygon points="${X(0)},150 ${line} ${X(data.length - 1)},150" fill="url(#wk)"/><polyline points="${line}" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linejoin="round"/>${dots}</svg>`;
+    chart.append(box);
+}
+watch('stats-screen', draw);
+
+/* 4. Duelo por turnos */
+duel.onclick = () => {
+    setMode(false);
+    const cat = document.querySelector('.category-card.selected').dataset.category;
+    const ov = el('div', 'x-ov'), box = el('div'); ov.style.overflowY = 'auto'; box.style.margin = '8vh auto'; ov.append(box); document.body.append(ov);
+    const button = (text, fn) => { const b = el('button', 'x-btn', text); b.onclick = fn; return b; };
+    const exit = () => button('Salir', () => ov.remove());
+    const picks = [0, 1].map(i => { const s = el('select', 'bg-neutral-800 rounded p-2 m-2'); saveData.unlockedHelpers.forEach(h => s.add(new Option(HELPERS[h].name, h))); s.selectedIndex = i; return s; });
+    box.append(el('h2', 'text-2xl font-extrabold', 'Duelo'), el('p', '', '5 preguntas por jugador'), el('p', '', 'Jugador 1'), picks[0], el('p', '', 'Jugador 2'), picks[1], button('Empezar', play), exit());
+    function play() {
+        const names = picks.map((s, i) => `J${i + 1} ${HELPERS[s.value].name}`), score = [0, 0];
+        let turn = 0;
+        const next = () => {
+            box.textContent = '';
+            if (turn === 10) {
+                const [a, b] = score;
+                box.append(el('h2', 'text-2xl font-extrabold', a === b ? '¡Empate!' : `¡Gana ${names[a > b ? 0 : 1]}!`), el('p', '', `${a} a ${b}`), exit());
+                return;
+            }
+            const old = state.category;
+            state.category = cat === 'programacion' || cat === 'repaso' ? 'mixto' : cat;
+            const p = generateProblem(); state.category = old;
+            const q = el('h2', 'text-2xl font-extrabold my-4', p.question), opts = el('div');
+            p.options.forEach(o => opts.append(button(o, () => {
+                const ok = o === p.answer; if (ok) score[turn % 2]++;
+                opts.textContent = ok ? '✅ ¡Correcto!' : `❌ Era ${p.answer}`;
+                turn++; box.append(button('Siguiente turno', next));
+            })));
+            box.append(el('p', '', `Turno de ${names[turn % 2]} · ${score[0]} - ${score[1]}`), q, opts, exit());
+        };
+        next();
+    }
+};
+})();
+</script>
+<script>
+// Extras 2: pasos, repaso inteligente, precisión en vivo, resumen, misiones y partículas
+(() => {
+const Q = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+const watch = (id, fn) => new MutationObserver(() => { if (!Q(id).classList.contains('hidden')) fn(); }).observe(Q(id), { attributes: true, attributeFilter: ['class'] });
+const NAMES = { basico: 'Básico', algebra: 'Álgebra', calculo: 'Cálculo', programacion: 'Programación' };
+const catOf = p => p.cat === 'programacion' ? 'programacion' : p.badge === 'Básico' ? 'basico' : p.badge === 'Álgebra' ? 'algebra' : 'calculo';
+const pct = k => { const a = saveData.answeredByCat[k] || 0; return a ? Math.round(Math.min(a, saveData.correctByCat[k] || 0) / a * 100) : null; };
+const card = 'rounded-2xl bg-neutral-900/70 border border-neutral-800 p-4 mt-4 text-left';
+
+/* 1. Pasos */
+function steps(p) {
+    let m = p.question.match(/^(\d+) ([+−×÷]) (\d+) = \?$/);
+    if (m) {
+        const a = +m[1], b = +m[3], u = b % 10, t = b - u, r = +p.answer;
+        if (m[2] === '÷') return [`Busca cuántas veces cabe ${b} en ${a}.`, `${b} × ${r} = ${a}, así que ${a} ÷ ${b} = ${r}.`];
+        if (!t || !u) return [p.hint, p.explanation];
+        if (m[2] === '+') return [`Separa ${b} en ${t} + ${u}.`, `${a} + ${t} = ${a + t}`, `${a + t} + ${u} = ${r}`];
+        if (m[2] === '−') return [`Separa ${b} en ${t} + ${u}.`, `${a} − ${t} = ${a - t}`, `${a - t} − ${u} = ${r}`];
+        return [`${a} × ${t} = ${a * t}`, `${a} × ${u} = ${a * u}`, `Suma: ${a * t} + ${a * u} = ${r}`];
+    }
+    m = p.question.match(/(\d*)x ([+−]) (\d+) = (\d+)/);
+    if (m) {
+        const a = +(m[1] || 1), plus = m[2] === '+', b = +m[3], c = +m[4], d = plus ? c - b : c + b;
+        const s = [`${plus ? 'Resta' : 'Suma'} ${b} en ambos lados: ${a > 1 ? a : ''}x = ${d}.`];
+        if (a > 1) s.push(`Divide entre ${a}: x = ${d / a}.`);
+        s.push(`Comprueba: ${a > 1 ? a + ' × ' : ''}${d / a} ${m[2]} ${b} = ${c}.`);
+        return s;
+    }
+    return [p.hint, p.explanation].filter(Boolean);
+}
+
+/* 3. Precisión en la partida */
+const live = el('p', 'text-xs text-neutral-400 text-center my-2');
+Q('problem-badge').parentNode.before(live);
+const showLive = () => { const p = state.currentProblem, k = catOf(p), v = pct(k); live.textContent = `Precisión en ${NAMES[k]}: ${v === null ? 'sin datos' : v + '%'}`; };
+const baseLoad = loadProblem;
+loadProblem = () => { baseLoad(); showLive(); };
+
+/* 5. Misiones semanales */
+const MISSIONS = [['basico', 50, 150], ['algebra', 50, 200], ['calculo', 30, 250]];
+const week = () => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.toLocaleDateString('en-CA'); };
+const missions = () => saveData.missions?.week === week() ? saveData.missions : (saveData.missions = { week: week(), n: {}, done: [] });
+
+/* 4. Registro de errores de la partida */
+let misses = [];
+['start-btn', 'play-again-btn'].forEach(id => Q(id).addEventListener('click', () => misses = [], true));
+
+const baseAnswer = handleAnswer;
+handleAnswer = (sel, timeout) => {
+    if (state.answered) return;
+    const p = state.currentProblem, ok = !timeout && sel === p.answer;
+    baseAnswer(sel, timeout);
+    showLive();
+    if (!ok) {
+        misses.push(p);
+        const box = Q('feedback-explanation');
+        box.textContent = '';
+        steps(p).forEach((s, i) => box.append(el('span', 'block mb-1', `Paso ${i + 1}: ${s}`)));
+        return;
+    }
+    const m = missions(), k = catOf(p);
+    m.n[k] = (m.n[k] || 0) + 1;
+    MISSIONS.forEach(([cat, goal, prize]) => {
+        if (cat !== k || m.n[k] < goal || m.done.includes(cat)) return;
+        m.done.push(cat); saveData.sparks += prize;
+        showToast('🏆', 'Misión semanal completada', `+${prize} Sparks`);
+        if (m.done.length === MISSIONS.length && !saveData.ownedFx.includes('cometa')) {
+            saveData.ownedFx.push('cometa');
+            showToast('✨', 'Premio especial', 'Desbloqueaste las partículas Cometa.');
+        }
+    });
+    persistSave();
+};
+
+const summary = el('div', card);
+Q('result-screen').append(summary);
+watch('result-screen', () => {
+    summary.textContent = '';
+    summary.append(el('p', 'font-bold text-white', misses.length ? 'Para repasar' : '¡Partida sin errores!'));
+    misses.forEach(p => {
+        const q = el('p', 'text-sm mt-3', p.question); q.style.whiteSpace = 'pre-wrap';
+        summary.append(q, el('p', 'text-sm sparks-text', `Respuesta: ${p.answer}`));
+    });
+});
+
+/* 2 y 5 en el menú */
+const weak = el('button', 'x-btn'), panel = el('div', card);
+Q('start-btn').after(weak, panel);
+let weakKey;
+weak.onclick = () => {
+    document.querySelector(`.category-card[data-category="${weakKey}"]`).click();
+    Q('start-btn').click();
+};
+function drawMenu() {
+    const list = Object.keys(NAMES).filter(k => (saveData.answeredByCat[k] || 0) >= 5).sort((a, b) => pct(a) - pct(b));
+    weakKey = list[0];
+    weak.textContent = weakKey ? `Practica tu punto débil: ${NAMES[weakKey]} (${pct(weakKey)}%)` : 'Repaso inteligente: responde 5 preguntas para activarlo';
+    weak.disabled = !weakKey;
+    const m = missions();
+    panel.innerHTML = '<p class="font-bold text-white">Misiones semanales</p><p class="text-xs text-neutral-400">Completa las tres y gana las partículas Cometa.</p>';
+    MISSIONS.forEach(([cat, goal, prize]) => {
+        const n = Math.min(m.n[cat] || 0, goal);
+        const bar = el('progress'); bar.max = goal; bar.value = n; bar.style.width = '100%';
+        panel.append(el('p', 'text-xs mt-2', `${goal} aciertos en ${NAMES[cat]}: ${n}/${goal} · ${m.done.includes(cat) ? 'Completada' : `+${prize} Sparks`}`), bar);
+    });
+}
+watch('start-screen', drawMenu);
+drawMenu();
+
+/* 6. Partículas que siguen al cursor: [nombre, precio, colores, gravedad] */
+const FX = {
+    ninguna: ['Ninguna', 0], destellos: ['Destellos', 150, ['#7dd3fc', '#fde047'], 0],
+    burbujas: ['Burbujas', 200, ['#a5f3fc', '#c4b5fd'], -.06], nieve: ['Nieve', 200, ['#f8fafc', '#bae6fd'], .04],
+    corazones: ['Corazones', 300, ['#f43f5e', '#ec4899'], -.03], griegas: ['Letras griegas', 400, ['#fde047', '#6ee7b7'], .02],
+    estrellas: ['Estrellas', 250, ['#fde047', '#fef9c3'], .02], petalos: ['Pétalos', 250, ['#f9a8d4', '#fbcfe8'], .03],
+    hojas: ['Hojas', 250, ['#4ade80', '#f59e0b'], .03], confeti: ['Confeti', 300, ['#f43f5e', '#38bdf8', '#facc15', '#a78bfa'], .06],
+    lunas: ['Lunas', 350, ['#bfdbfe', '#fef08a'], -.02], musica: ['Notas musicales', 350, ['#c4b5fd', '#67e8f9'], -.04],
+    rayos: ['Rayos', 450, ['#fde047', '#38bdf8'], 0], anillos: ['Anillos', 500, ['#fbbf24', '#e2e8f0'], 0],
+    cometa: ['Cometa', null, ['#fef08a', '#fb923c', '#f43f5e'], 0]
+};
+window.FX_KEYS = Object.keys(FX);
+saveData.ownedFx = saveData.ownedFx || ['ninguna'];
+const canvas = el('canvas'), ctx = canvas.getContext('2d');
+canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9998';
+canvas.setAttribute('aria-hidden', 'true');
+document.body.append(canvas);
+const resize = () => { canvas.width = innerWidth; canvas.height = innerHeight; };
+addEventListener('resize', resize); resize();
+let parts = [], running = false;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function spawn(e) {
+    const fx = saveData.fx;
+    if (!FX[fx]?.[2]) return;
+    for (let i = 0; i < (fx === 'cometa' ? 4 : 1); i++)
+        parts.push({ fx, x: e.clientX, y: e.clientY, vx: (Math.random() - .5) * 1.6, vy: (Math.random() - .5) * 1.6, g: FX[fx][3], c: pick(FX[fx][2]), r: 3 + Math.random() * 5, life: 1, t: pick([...'αβθλπσω']) });
+    if (parts.length > 150) parts.splice(0, parts.length - 150);
+    if (!running) { running = true; requestAnimationFrame(tick); }
+}
+function paint(ctx, p) {
+        const { x, y, r } = p;
+        ctx.globalAlpha = p.life; ctx.fillStyle = ctx.strokeStyle = p.c; ctx.lineWidth = 1.5; ctx.beginPath();
+        if (p.fx === 'destellos') {
+            const s = r * 1.6;
+            ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s);
+            ctx.quadraticCurveTo(x, y, x - s, y); ctx.quadraticCurveTo(x, y, x, y - s); ctx.fill();
+        } else if (p.fx === 'burbujas') { ctx.arc(x, y, r, 0, 7); ctx.stroke(); }
+        else if (p.fx === 'corazones') {
+            ctx.moveTo(x, y + r); ctx.bezierCurveTo(x - r * 2, y - r / 2, x - r / 2, y - r * 1.6, x, y - r / 2);
+            ctx.bezierCurveTo(x + r / 2, y - r * 1.6, x + r * 2, y - r / 2, x, y + r); ctx.fill();
+        } else if (p.fx === 'griegas') { ctx.font = `${r * 3}px Georgia, serif`; ctx.fillText(p.t, x, y); }
+        else if (p.fx === 'estrellas') {
+            for (let i = 0; i < 10; i++) { const d = i % 2 ? r * .6 : r * 1.4, a = i * Math.PI / 5; ctx.lineTo(x + d * Math.sin(a), y - d * Math.cos(a)); }
+            ctx.fill();
+        } else if (p.fx === 'petalos' || p.fx === 'hojas') {
+            ctx.ellipse(x, y, r * 1.4, r * .7, p.life * 6, 0, 7); ctx.fill();
+        } else if (p.fx === 'confeti') { ctx.fillRect(x, y, r * 1.5, r * .8 * Math.abs(Math.sin(p.life * 14)) + 1); }
+        else if (p.fx === 'lunas') { ctx.arc(x, y, r, .6, 5.7); ctx.quadraticCurveTo(x - r * 1.5, y, x + r * .82, y + r * .56); ctx.fill(); }
+        else if (p.fx === 'musica') {
+            ctx.arc(x, y, r * .6, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(x + r * .6, y); ctx.lineTo(x + r * .6, y - r * 2.4); ctx.lineTo(x + r * 1.5, y - r * 1.6); ctx.stroke();
+        } else if (p.fx === 'rayos') {
+            ctx.moveTo(x + r * .4, y - r * 1.8); ctx.lineTo(x - r, y + r * .3); ctx.lineTo(x, y + r * .2); ctx.lineTo(x - r * .4, y + r * 1.8); ctx.lineTo(x + r, y - r * .3); ctx.lineTo(x, y - r * .2); ctx.fill();
+        } else if (p.fx === 'anillos') { ctx.arc(x, y, r * (2 - p.life), 0, 7); ctx.stroke(); }
+        else { ctx.arc(x, y, p.fx === 'cometa' ? r * p.life : r / 2, 0, 7); ctx.fill(); }
+}
+function tick() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    parts = parts.filter(p => (p.life -= .02) > 0);
+    parts.forEach(p => {
+        p.x += p.vx; p.y += p.vy; p.vy += p.g;
+        paint(ctx, p);
+    });
+    ctx.globalAlpha = 1;
+    running = parts.length > 0;
+    if (running) requestAnimationFrame(tick);
+}
+addEventListener('pointermove', spawn);
+addEventListener('pointerdown', spawn);
+const shop = el('div', 'hidden'), tabs = el('div'), chips = el('div'), grid = Q('shop-grid');
+tabs.style.cssText = 'display:flex;gap:8px;margin:12px 0';
+chips.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px';
+grid.before(tabs, chips); grid.after(shop);
+let section = 'skins', who = 'todas';
+const chip = (text, on, fn) => { const b = el('button', 'text-xs font-bold rounded-full px-4 py-2 cursor-pointer ' + (on ? 'bg-sky-400 text-neutral-950' : 'bg-neutral-800 text-neutral-400'), text); b.setAttribute('aria-pressed', on); b.onclick = fn; return b; };
+function filterSkins() {
+    const list = SKINS.filter(k => !k.hiddenInShop);
+    [...grid.children].forEach((c, i) => c.style.display = who === 'todas' || list[i]?.helper === who ? '' : 'none');
+}
+new MutationObserver(filterSkins).observe(grid, { childList: true });
+function sample(key) {
+    const c = el('canvas'); c.width = 140; c.height = 60; c.style.cssText = 'display:block;margin:0 auto 6px';
+    const g = c.getContext('2d'), colors = FX[key][2];
+    if (colors) [[25, 38, 4, .6], [55, 24, 6, .8], [90, 36, 7, 1], [118, 22, 5, .9]].forEach(([x, y, r, life], i) => paint(g, { fx: key, x, y, r, life, c: colors[i % colors.length], t: 'αβπσ'[i] }));
+    return c;
+}
+function drawShop() {
+    tabs.replaceChildren(...[['skins', 'Skins'], ['fx', 'Partículas']].map(([k, n]) => chip(n, section === k, () => { section = k; drawShop(); })));
+    const skins = section === 'skins';
+    grid.style.display = chips.style.display = skins ? '' : 'none';
+    if (skins) chips.style.display = 'flex';
+    shop.classList.toggle('hidden', skins);
+    chips.replaceChildren(...['todas', ...new Set(SKINS.filter(k => !k.hiddenInShop).map(k => k.helper))].map(h => chip(h === 'todas' ? 'Todas' : HELPERS[h].name, who === h, () => { who = h; drawShop(); })));
+    filterSkins();
+    shop.style.cssText = 'display:' + (skins ? 'none' : 'grid') + ';grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px';
+    shop.replaceChildren(...Object.entries(FX).map(([key, [name, price]]) => {
+        const owned = saveData.ownedFx.includes(key), on = (saveData.fx || 'ninguna') === key;
+        const box = el('div', 'rounded-2xl bg-neutral-900/70 border p-3 text-center ' + (on ? 'border-sky-400' : 'border-neutral-800'));
+        const b = el('button', 'x-btn', on ? 'En uso' : owned ? 'Usar' : price === null ? 'Premio de misiones' : `Comprar · ${price} Sparks`);
+        b.onclick = () => {
+            if (!owned) {
+                if (price === null) return showToast('🔒', 'Premio especial', 'Completa las tres misiones de la semana.');
+                if (saveData.sparks < price) return showToast('🔒', 'Faltan Sparks', `Necesitas ${price}.`);
+                saveData.sparks -= price; saveData.ownedFx.push(key);
+            }
+            saveData.fx = key; parts = []; persistSave(); drawShop();
+        };
+        box.append(sample(key), el('p', 'text-sm font-bold text-white', name), b);
+        return box;
+    }));
+}
+watch('shop-screen', drawShop);
+})();
+</script>
+<script>
 // Botón secreto invisible: 3 toques en la esquina inferior izquierda
 (() => {
     const b = document.createElement('button');
@@ -2658,7 +3034,8 @@ if (!saveData.tutorial) tutorial();
         if (!confirm('¿Desbloquear todo el contenido?')) return;
         saveData.unlockedHelpers = Object.keys(HELPERS);
         saveData.ownedSkins = SKINS.map(s => s.id);
-        saveData.unlockedAchievements = ACHIEVEMENTS.map(a => a.id);
+        saveData.trickHelpers = Object.keys(HELPERS).filter(h => !saveData.unlockedHelpers.includes(h));
+        saveData.ownedFx = window.FX_KEYS;
         saveData.castle = 99; // todas las salas del castillo
         saveData.sparks = Math.max(saveData.sparks, 99999);
         persistSave();
