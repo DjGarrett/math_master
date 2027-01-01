@@ -2641,5 +2641,31 @@ help.onclick = tutorial;
 if (!saveData.tutorial) tutorial();
 })();
 </script>
+<script>
+// Botón secreto invisible: 3 toques en la esquina inferior izquierda
+(() => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.tabIndex = -1;
+    b.setAttribute('aria-hidden', 'true');
+    b.style.cssText = 'position:fixed;left:0;bottom:0;width:48px;height:48px;opacity:0;border:0;background:transparent;z-index:9999;cursor:default;touch-action:manipulation;';
+    let taps = 0, timer;
+    b.onclick = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => { taps = 0; }, 1500);
+        if (++taps < 3) return;
+        taps = 0;
+        if (!confirm('¿Desbloquear todo el contenido?')) return;
+        saveData.unlockedHelpers = Object.keys(HELPERS);
+        saveData.ownedSkins = SKINS.map(s => s.id);
+        saveData.unlockedAchievements = ACHIEVEMENTS.map(a => a.id);
+        saveData.castle = 99; // todas las salas del castillo
+        saveData.sparks = Math.max(saveData.sparks, 99999);
+        persistSave();
+        location.reload();
+    };
+    document.body.appendChild(b);
+})();
+</script>
 </body>
 </html>
